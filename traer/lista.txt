@@ -1,1 +1,4 @@
 # nombre url
+mediodia.png https://elevenlabsusercontent.com/database/workspace/35643dfeb75e4eb38d6eb7cafd5d29fa/content_generation/WByXblF7CmDuujcEjsuU/6wB81rikHOLkf04GAAwm/content.png?Expires=1796022000&KeyName=assets-cdn-key-1&Signature=n_iwTAkiOPUfHKoyQhrltzf75qo=
+semana.png https://elevenlabsusercontent.com/database/workspace/35643dfeb75e4eb38d6eb7cafd5d29fa/content_generation/9MjPHNUusD9KTpfxoZS6/S3VOy2wBybkpW1DrP484/content.png?Expires=1796022000&KeyName=assets-cdn-key-1&Signature=CuncSw68yFZJdPTenaWGFWfhiuw=
+mes.png https://elevenlabsusercontent.com/database/workspace/35643dfeb75e4eb38d6eb7cafd5d29fa/content_generation/jKU2aNo21hMUp2aZKg69/fbkyArNZJrk6az3zUSN2/content.png?Expires=1796022000&KeyName=assets-cdn-key-1&Signature=7oDaTPoTgsyUXPi8-I6MvYw4kVE=
