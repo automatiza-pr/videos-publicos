@@ -1,1 +1,7 @@
 # nombre url
+gancho.mp3 https://elevenlabsusercontent.com/database/workspace/35643dfeb75e4eb38d6eb7cafd5d29fa/content_generation/phuy72uyYkeVxUsKFVoW/jH78LMuIe586OsDcSog3/content.mp3?Expires=1796126400&KeyName=assets-cdn-key-1&Signature=18M6_ZsUMUK4kbroP_ba5MkHDng=
+servicio.mp3 https://elevenlabsusercontent.com/database/workspace/35643dfeb75e4eb38d6eb7cafd5d29fa/content_generation/e0v5oeTYgeYZsYbVcpTP/EUpKmofslNGXGQYmNJZd/content.mp3?Expires=1796126400&KeyName=assets-cdn-key-1&Signature=F3lrHrpsFu-csB2k6PouwnbJs60=
+pedido.mp3 https://elevenlabsusercontent.com/database/workspace/35643dfeb75e4eb38d6eb7cafd5d29fa/content_generation/xOupdeJ1xjenFWTaP3lJ/5OUJqLh25ITJXuCpVfJN/content.mp3?Expires=1796126400&KeyName=assets-cdn-key-1&Signature=5XT86L7wMR2OZFTJFpoz70_YpDg=
+respuesta.mp3 https://elevenlabsusercontent.com/database/workspace/35643dfeb75e4eb38d6eb7cafd5d29fa/content_generation/IvAXZrfZlGwBKj4WOuRf/vkIhJphbqLH0REVy9xvb/content.mp3?Expires=1796126400&KeyName=assets-cdn-key-1&Signature=9iYxS4NDrUfNZ2G0xacrSFuBgA4=
+panel.mp3 https://elevenlabsusercontent.com/database/workspace/35643dfeb75e4eb38d6eb7cafd5d29fa/content_generation/PUgGpdWbjwkzSxYM7rdR/vvzV3qNTkGduQFJ2FTBr/content.mp3?Expires=1796126400&KeyName=assets-cdn-key-1&Signature=BkH_-h0AsTIP7nGMb42f3AdHzAA=
+beneficio.mp3 https://elevenlabsusercontent.com/database/workspace/35643dfeb75e4eb38d6eb7cafd5d29fa/content_generation/tJutrCdPmMPONZkdfsAP/4tIFZYqs85w26HXSAIpj/content.mp3?Expires=1796126400&KeyName=assets-cdn-key-1&Signature=cMGMWvAm2zOzUS3Jb2vVLuzpMBQ=
