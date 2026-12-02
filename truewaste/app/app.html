@@ -95,8 +95,12 @@
   <img class="logo" alt="True Waste">
   <h1>App de Choferes</h1>
   <p>True Waste Oil Recycling</p>
-  <input id="chofer" placeholder="Tu nombre" autocomplete="name" style="margin-bottom:10px">
   <input id="pin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off">
+  <div id="quienBox" class="hidden" style="margin-top:10px;text-align:left">
+    <label style="display:block;font-weight:700;margin:4px 2px 6px">¿Quién eres?</label>
+    <select id="choferSel" onchange="$('chofer').classList.toggle('hidden', this.value !== '__otro')"></select>
+    <input id="chofer" class="hidden" placeholder="Escribe tu nombre" autocomplete="name" style="margin-top:10px">
+  </div>
   <button class="big" onclick="entrar()">Entrar</button>
   <div class="err" id="loginErr"></div>
 </div>
@@ -192,11 +196,15 @@ const hoy = () => new Date().toLocaleDateString('en-CA');
 
 // ===== Entrar / salir =====
 async function entrar(){
-  const p = $('pin').value.trim(), n = $('chofer').value.trim();
+  const p = $('pin').value.trim();
   $('loginErr').textContent = '';
-  if (!n) { $('loginErr').textContent = 'Escribe tu nombre.'; return; }
   if (!p) { $('loginErr').textContent = 'Escribe el PIN.'; return; }
-  PIN = p; LS.set('tw_chofer', n);
+  if (D && PIN === p && !$('quienBox').classList.contains('hidden')) {
+    const sv = $('choferSel').value, n = sv === '__otro' ? $('chofer').value.trim() : sv;
+    if (!n) { $('loginErr').textContent = sv === '__otro' ? 'Escribe tu nombre.' : 'Escoge tu nombre.'; return; }
+    guardarChofer(n); LS.set('tw_app_pin', p); $('quienBox').classList.add('hidden'); mostrarApp(); return;
+  }
+  PIN = p;
   const ok = await cargar(true);
   if (!ok) { PIN = ''; return; }
   LS.set('tw_app_pin', p);
@@ -204,7 +212,7 @@ async function entrar(){
 function salir(){
   if (!confirmar()) return;
   ['tw_app_pin','tw_app_data','tw_app_ruta'].forEach(LS.del);
-  LS.del('tw_pin'); LS.del('tw_app');
+  LS.del('tw_pin'); LS.del('tw_app'); LS.del('tw_chofer'); $('quienBox').classList.add('hidden');
   PIN = ''; D = null; $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('pin').value = '';
 }
 function confirmar(){ return window.__salirOk ? true : (window.__salirOk = true, $('sesionTxt').textContent = 'Toca "Salir" otra vez para confirmar.', setTimeout(()=>{ window.__salirOk=false; pintarSesion(); }, 4000), false); }
@@ -227,9 +235,29 @@ async function cargar(mostrar){
     $('loginErr').textContent = 'No hay conexión. Intenta de nuevo.'; return false;
   }
 }
+// ===== Chofer (lista que viene del servidor, según la zona del PIN) =====
+const listaChoferes = () => (D && Array.isArray(D.choferes)) ? D.choferes : [];
+function guardarChofer(n){
+  LS.set('tw_chofer', n);
+  const f = listaChoferes().find(x => x.n === n);
+  LS.set('tw_tablilla', f ? (f.t || '') : ''); LS.set('tw_licencia', f ? (f.l || '') : '');
+}
+function pedirChofer(){
+  const L = listaChoferes();
+  $('choferSel').innerHTML = '<option value="">— Escoge tu nombre —</option>'
+    + L.map(x => '<option value="'+esc(x.n)+'">'+esc(x.n)+(x.c && x.c !== 'Chofer' ? ' ('+esc(x.c.toLowerCase())+')' : '')+'</option>').join('')
+    + '<option value="__otro">Otro (escribir nombre)</option>';
+  if (!L.length) $('choferSel').value = '__otro';
+  $('chofer').classList.toggle('hidden', $('choferSel').value !== '__otro');
+  $('quienBox').classList.remove('hidden'); $('pin').value = PIN;
+  $('app').classList.add('hidden'); $('login').classList.remove('hidden');
+  $('loginErr').textContent = 'Escoge tu nombre y toca Entrar.';
+}
 function salirSinConfirmar(){ window.__salirOk = true; salir(); window.__salirOk = false; }
 
 function mostrarApp(){
+  if (!LS.get('tw_chofer')) { pedirChofer(); return; }
+  { const f = listaChoferes().find(x => x.n === LS.get('tw_chofer')); if (f) { LS.set('tw_tablilla', f.t || ''); LS.set('tw_licencia', f.l || ''); } }
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   D.clientes.forEach(c => { c._h = (D.hist && D.hist[c.codigo]) || []; c._hoy = c._h.some(h => h.f === hoy()); c._tel = c.celular || c.telefono || ''; });
   const rutas = [...new Set(D.clientes.map(c => c.ruta).filter(Boolean))].sort();
@@ -382,7 +410,6 @@ function pintarInstalar(){
 try { if (ST.real && 'serviceWorker' in navigator) navigator.serviceWorker.register(BASE + 'truewaste/app/sw.js', {scope: '/webhook/truewaste/'}).catch(()=>{}); } catch(e){}
 
 // ===== Arranque =====
-$('chofer').value = LS.get('tw_chofer') || '';
 $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(); });
 if (PIN) { cargar(true).then(ok => { if (ok) { const t = LS.get('tw_app_tab'); if (t && t !== 'Trampas') ver(t); } }); }
 else $('login').classList.remove('hidden');
