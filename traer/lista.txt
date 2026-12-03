@@ -1,1 +1,5 @@
 # nombre url
+lunes.mp3 https://elevenlabsusercontent.com/database/workspace/35643dfeb75e4eb38d6eb7cafd5d29fa/content_generation/JNet3FhPTrNtDo2bscM9/ajhQTrYzvPu5BTXuynEm/content.mp3?Expires=1796299200&KeyName=assets-cdn-key-1&Signature=kQ5Q801Gm4zmoxGPPkKr51bFeOk=
+miercoles.mp3 https://elevenlabsusercontent.com/database/workspace/35643dfeb75e4eb38d6eb7cafd5d29fa/content_generation/Y5LisINpAn6WMIoPpSMY/EjBljuoAzGFk50TSrh9L/content.mp3?Expires=1796299200&KeyName=assets-cdn-key-1&Signature=5xRKYPPQL0EV0JXiUqKoiAaSWjo=
+viernes.mp3 https://elevenlabsusercontent.com/database/workspace/35643dfeb75e4eb38d6eb7cafd5d29fa/content_generation/J7CNbc5pExNXufLxziHK/67VWMOzkj6i99gFBYRrr/content.mp3?Expires=1796299200&KeyName=assets-cdn-key-1&Signature=RNBTYzBpFfezv7pu7yP-UmMZb28=
+pregunta.mp3 https://elevenlabsusercontent.com/database/workspace/35643dfeb75e4eb38d6eb7cafd5d29fa/content_generation/ETGYwzs71fBKHFBiaND5/kBA3Hmhi0OYTdSElOYXd/content.mp3?Expires=1796299200&KeyName=assets-cdn-key-1&Signature=RA3-o95jqFomF4RK0ADvro0EdMI=
