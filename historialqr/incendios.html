@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Historial QR · Extintores · Demo</title>
+<meta property="og:title" content="Historial QR · Equipos contra incendios">
+<meta property="og:description" content="Un QR por equipo: inspecciones mensuales, historial y reporte en PDF.">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background-color:#F4F7FB}
+.wrap *{box-sizing:border-box;margin:0;padding:0}
+.wrap{--navy:#011E41;--blue:#0067FD;--red:#C62828;--green:#2E9D5B;--amber:#B26A00;--soft:#F4F7FB;--line:#E4EAF2;--gray:#5E7190;
+  font-family:Poppins,system-ui,sans-serif;color:var(--navy);-webkit-font-smoothing:antialiased;background:var(--soft);min-height:100vh}
+.demo{background:var(--navy);color:#BFD3F2;font-size:12px;text-align:center;padding:7px 12px}
+.demo b{color:#fff}
+.in{max-width:560px;margin:0 auto;padding:22px 18px 40px}
+header.hd{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+header.hd img{height:30px}
+header.hd span{font-weight:800;font-size:16px}
+header.hd span b{color:var(--blue)}
+h1{font-size:25px;line-height:1.2;font-weight:800;letter-spacing:-.4px}
+h1 em{font-style:normal;color:var(--red)}
+.lead{color:var(--gray);font-size:15px;margin-top:8px;line-height:1.5}
+.pick{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin:18px 0 6px}
+.pick button{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:9px 12px;font-family:inherit;font-size:13px;font-weight:600;color:var(--navy);cursor:pointer;display:flex;align-items:center;gap:7px}
+.pick button.on{border-color:var(--red);background:#FFF1F1;color:var(--red)}
+.pick i{width:9px;height:9px;border-radius:50%;flex:none}
+.tabs{display:flex;background:#E8EEF6;border-radius:14px;padding:4px;margin-bottom:14px}
+.tabs button{flex:1;border:0;background:transparent;font-family:inherit;font-size:13.5px;font-weight:600;color:var(--gray);padding:10px 4px;border-radius:11px;cursor:pointer}
+.tabs button.on{background:#fff;color:var(--navy);box-shadow:0 2px 8px rgba(1,30,65,.08)}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 6px 24px rgba(1,30,65,.05)}
+.hidden{display:none!important}
+.eq{display:flex;align-items:center;gap:12px}
+.eq .ic{width:46px;height:46px;border-radius:14px;background:var(--red);display:flex;align-items:center;justify-content:center;flex:none;font-size:22px}
+.eq b{display:block;font-size:17px}.eq small{color:var(--gray);font-size:13px}
+.status{display:flex;align-items:center;gap:10px;margin:16px 0;border-radius:14px;padding:12px 14px}
+.status .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.status b{font-size:15px}.status span{display:block;font-size:13px}
+.st-ok{background:#EAF7EF}.st-ok .dot{background:var(--green);box-shadow:0 0 0 4px rgba(46,157,91,.18)}.st-ok b{color:#1E7A45}.st-ok span{color:#3D6B52}
+.st-pr{background:#FFF6E0}.st-pr .dot{background:#E3A008;box-shadow:0 0 0 4px rgba(227,160,8,.2)}.st-pr b{color:var(--amber)}.st-pr span{color:#7A5A12}
+.st-ve{background:#FDECEC}.st-ve .dot{background:var(--red);box-shadow:0 0 0 4px rgba(198,40,40,.18)}.st-ve b{color:var(--red)}.st-ve span{color:#7E2A2A}
+.sec{font-size:11.5px;font-weight:700;letter-spacing:.8px;color:var(--gray);text-transform:uppercase;margin:18px 0 10px}
+.box{border:1px solid var(--line);border-radius:14px;padding:14px}
+.kv{display:grid;grid-template-columns:118px 1fr;gap:6px 10px;font-size:14px}
+.kv dt{color:var(--gray)}.kv dd{font-weight:500}
+.note{margin-top:10px;font-size:14px;line-height:1.5;color:#2B4366;background:var(--soft);border-radius:10px;padding:10px 12px}
+.res{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:14px;margin-top:4px}
+.res span:nth-child(even){font-weight:600;text-align:right}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:14px;padding:13px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;text-decoration:none}
+.btn.p{background:var(--blue);color:#fff}
+.btn.r{background:var(--red);color:#fff}
+.btn.g{background:#25A244;color:#fff}
+.mt{margin-top:12px}
+.hist{list-style:none}
+.hist li{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.hist li:first-child{border-top:0}
+.hist .d{width:46px;text-align:center;flex:none;line-height:1.1}
+.hist .d b{display:block;font-size:17px}.hist .d small{font-size:11px;color:var(--gray);text-transform:uppercase}
+.hist .t{flex:1;min-width:0}.hist .t b{display:block;font-size:14px}.hist .t span{font-size:12.5px;color:var(--gray)}
+.hist button{border:0;background:#EEF4FF;color:var(--blue);font-family:inherit;font-weight:700;font-size:12px;border-radius:9px;padding:7px 10px;cursor:pointer}
+.new{background:#FFF5D6;color:#8A6100;font-size:10px;font-weight:800;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:middle}
+.tag{font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;margin-left:6px}
+.tag.ok{background:#EAF7EF;color:#1E7A45}.tag.bad{background:#FDECEC;color:var(--red)}
+.lbl{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+.q{border-top:1px solid var(--line);padding:12px 0}
+.q:first-of-type{border-top:0}
+.q p{font-size:14px;font-weight:600;margin-bottom:8px}
+.q p small{display:block;font-weight:400;color:var(--gray);font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chips span{border:1.5px solid var(--line);border-radius:11px;padding:8px 12px;font-size:13.5px;cursor:pointer;user-select:none}
+.chips span.on{border-color:var(--blue);background:#EEF4FF;color:var(--blue);font-weight:600}
+.chips span.on.bad{border-color:var(--red);background:#FDECEC;color:var(--red)}
+.legend{display:flex;flex-direction:column;gap:6px}
+.legend span{text-align:left}
+.wrap textarea,.wrap input[type=text],.wrap input[type=password]{width:100%;font-family:inherit;font-size:15px;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;color:var(--navy);background:#fff}
+.wrap textarea{min-height:76px;resize:vertical}
+.foto{display:flex;align-items:center;justify-content:center;gap:8px;height:86px;border:1.5px dashed #C9D6E8;border-radius:12px;color:var(--gray);font-size:14px;position:relative;overflow:hidden;cursor:pointer}
+.foto input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+canvas.firma{width:100%;height:120px;border:1.5px dashed #C9D6E8;border-radius:12px;background:#fff;touch-action:none;display:block}
+.row{display:flex;justify-content:space-between;align-items:center}
+.row a{font-size:12.5px;color:var(--blue);cursor:pointer;text-decoration:none;font-weight:600}
+.err{color:var(--red);font-size:13px;font-weight:600;margin-top:10px;min-height:1px}
+.pin{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 0}
+.pin input{max-width:180px;text-align:center;letter-spacing:8px;font-size:22px!important;margin:12px 0 4px}
+.pin p{font-size:14px;color:var(--gray);line-height:1.5}
+.warn{font-size:12.5px;background:#FFF6E0;color:#7A5A12;border-radius:10px;padding:9px 12px;margin-top:10px;line-height:1.45}
+/* Tablero */
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.kpi{border-radius:14px;padding:12px;text-align:center}
+.kpi b{display:block;font-size:24px}.kpi span{font-size:12px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-size:11px;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;padding:6px 4px;border-bottom:1px solid var(--line)}
+.tbl td{padding:9px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr{cursor:pointer}
+.tbl td small{display:block;color:var(--gray);font-size:11.5px}
+.pill{font-size:11px;font-weight:700;border-radius:20px;padding:3px 8px;white-space:nowrap}
+.pill.ok{background:#EAF7EF;color:#1E7A45}.pill.pr{background:#FFF6E0;color:var(--amber)}.pill.ve{background:#FDECEC;color:var(--red)}
+/* Sticker */
+.stk{display:flex;gap:16px;align-items:center}
+.sticker{width:150px;flex:none;border-radius:16px;border:2px solid var(--red);overflow:hidden;text-align:center;background:#fff}
+.sticker .h{background:var(--red);color:#fff;font-size:10.5px;font-weight:700;padding:6px}
+.sticker .qr{padding:10px 10px 2px;display:flex;justify-content:center}
+.sticker .qr img,.sticker .qr canvas{width:104px!important;height:104px!important}
+.sticker .cd{font-size:15px;font-weight:800;letter-spacing:.5px}
+.sticker small{display:block;font-size:10.5px;color:var(--gray);padding:0 8px 9px;line-height:1.3}
+.stk p{font-size:14px;color:var(--gray);line-height:1.5}.stk p b{color:var(--navy)}
+.cta{margin-top:26px;background:var(--navy);color:#fff;border-radius:20px;padding:22px;text-align:center}
+.cta h3{font-size:19px;font-weight:800}.cta p{font-size:14px;color:#BFD3F2;margin:6px 0 16px;line-height:1.5}
+.foot{text-align:center;font-size:12px;color:#8DA0BD;margin-top:20px}.foot a{color:var(--blue);font-weight:600;text-decoration:none}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;font-size:14px;padding:12px 18px;border-radius:12px;opacity:0;transition:.3s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.hl{animation:hl 1.6s ease}
+@keyframes hl{0%{background:#FFF5D6}100%{background:transparent}}
+@media (max-width:400px){h1{font-size:22px}.kv{grid-template-columns:100px 1fr}.tabs button{font-size:12.5px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="demo"><b>DEMO</b> · Datos de ejemplo · Nada de lo que llenes se guarda</div>
+<div class="in">
+  <header class="hd"><img src="https://raw.githubusercontent.com/automatiza-pr/videos-publicos/main/tarjeta/isotipo_claro.png" alt=""><span>Automatiza <b>PR</b></span></header>
+
+  <h1>Historial QR · <em>Extintores</em></h1>
+  <p class="lead">Cada extintor lleva su QR. Al escanearlo se ve el extintor, su última inspección y todo su historial con el PDF. La inspección mensual se llena en el celular con la misma leyenda de condición (1 al 9) que ya usan en su hoja.</p>
+
+
+  <div class="tabs" style="margin-top:20px"><button id="tVer" class="on" onclick="tab('ver')">Al escanear el QR</button><button id="tIns" onclick="tab('ins')">Llenar inspección</button></div>
+
+  <!-- Al escanear -->
+  <div id="vVer" class="card">
+    <div class="eq"><div class="ic" id="ic"></div><div><b id="eqT"></b><small id="eqS"></small></div></div>
+    <div class="status" id="st"><div class="dot"></div><div><b id="stB"></b><span id="stS"></span></div></div>
+    <div class="sec">Datos del equipo</div>
+    <div class="box"><dl class="kv" id="datos"></dl></div>
+    <div class="sec">Última inspección</div>
+    <div class="box" id="last"></div>
+    <button class="btn p mt" onclick="verPdf(E(),E().H[0])">📄 Ver reporte en PDF</button>
+    <div class="sec">Historial</div>
+    <ul class="hist" id="hist"></ul>
+  </div>
+
+  <!-- Inspección -->
+  <div id="vIns" class="card hidden">
+    <div id="pinBox" class="pin">
+      <div style="font-size:34px">🔒</div>
+      <b style="margin-top:6px">Solo personal autorizado</b>
+      <p>El botón de inspección pide un PIN. Quien escanea sin PIN solo puede ver.</p>
+      <input type="password" inputmode="numeric" maxlength="4" id="pin" placeholder="••••">
+      <p style="font-size:12px">En este demo sirve cualquier PIN de 4 dígitos.</p>
+      <div class="err" id="pinErr"></div>
+      <button class="btn r mt" onclick="entrar()">Entrar</button>
+    </div>
+    <div id="form" class="hidden">
+      <div class="eq"><div class="ic" id="ic2"></div><div><b>Inspección mensual</b><small id="eqS2"></small></div></div>
+      <div id="campos" style="margin-top:12px"></div>
+      <label class="lbl">Comentarios</label>
+      <textarea id="obs" placeholder="Observaciones (opcional)"></textarea>
+      <label class="lbl">Inspector</label>
+      <input type="text" id="insp" value="Personal de Seguridad Industrial">
+      <label class="lbl">Foto (opcional)</label>
+      <label class="foto" id="fotoBox"><span>📷 Tocar para tomar foto</span><input type="file" accept="image/*" capture="environment" onchange="foto(this)"></label>
+      <div class="row"><label class="lbl">Firma</label><a onclick="borrar()">Borrar</a></div>
+      <canvas class="firma" id="firma"></canvas>
+      <div class="err" id="err"></div>
+      <button class="btn r mt" onclick="guardar()">Guardar inspección</button>
+    </div>
+  </div>
+
+  <div class="sec" style="margin-top:26px">El sticker</div>
+  <div class="card stk">
+    <div class="sticker"><div class="h">PROTECCIÓN CONTRA INCENDIOS</div><div class="qr" id="qr"></div><div class="cd" id="stkCd"></div><small id="stkA"></small></div>
+    <p><b>Uno por extintor.</b> Muestra el código y el área. El QR lleva un enlace privado que no se puede adivinar cambiando el número. Se imprimen todos de una vez, por área.</p>
+  </div>
+
+  <div class="cta">
+    <h3>Con sus hojas de inspección</h3>
+    <p>La inspección sigue su hoja mensual actual. Cada inspección genera un PDF numerado que se guarda en su carpeta de Drive.</p>
+    <a class="btn g" href="https://wa.me/19392545301?text=Hola%2C%20vi%20el%20demo%20del%20Historial%20QR%20de%20extintores."><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l2-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg>Escríbeme por WhatsApp</a>
+  </div>
+  <div class="foot">Hecho por <a href="https://automatizacrm.com/tarjeta">Automatiza PR</a> · automatizacrm.com</div>
+</div>
+</div>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+var hoy=new Date();
+function dd(n){var d=new Date(hoy);d.setDate(d.getDate()+n);return d;}
+function larga(d){return d.toLocaleDateString('es-PR',{day:'numeric',month:'long',year:'numeric'});}
+function corta(d){return d.toLocaleDateString('es-PR',{day:'numeric',month:'short'}).replace('.','');}
+function mes(d){return d.toLocaleDateString('es-PR',{month:'short'}).replace('.','');}
+function $(i){return document.getElementById(i);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+/* Leyendas tomadas de las hojas mensuales */
+var LEY_EXT=['1) Acceso interrumpido','2) Necesita carga','3) Instalado incorrectamente','4) Pasador no tiene seguro','5) No está rotulado','6) Cilindro en malas condiciones','7) Manga de descarga en malas condiciones','8) Pistero de descarga en malas condiciones','9) El extintor está en cumplimiento'];
+var LEY_GAB=['1) Acceso interrumpido o no operacional','2) El gabinete está en cumplimiento'];
+
+/* Checklist por tipo de equipo.
+   t:'ley' = códigos de la leyenda (varios a la vez; el de cumplimiento va solo)
+   t:'op'  = una opción
+   t:'n'   = cantidad */
+var CHK={
+ ext:[{k:'cond',p:'Condición',s:'Códigos de la leyenda. Marca todos los que apliquen.',t:'ley',o:LEY_EXT,ok:'9'}],
+ val:[{k:'open',p:'Open',t:'op',o:['yes','no'],good:'yes'},
+      {k:'sec',p:'Secured',t:'op',o:['yes','no','N/A'],good:'yes'},
+      {k:'oper',p:'Oper.',t:'op',o:['yes','no'],good:'yes'}],
+ gab:[{k:'pist',p:'Pistero',t:'n',o:['0','1','2','3']},
+      {k:'red',p:'Reducido',t:'n',o:['0','1','2','3']},
+      {k:'herr',p:'Herramienta',t:'n',o:['0','1','2','3']},
+      {k:'cond',p:'Condición',t:'ley',o:LEY_GAB,ok:'2'}],
+ bom:[{k:'arr',p:'¿Arrancó en la prueba?',t:'op',o:['Sí','No'],good:'Sí'},
+      {k:'fug',p:'¿Fugas visibles?',t:'op',o:['No','Sí'],good:'No'},
+      {k:'pan',p:'Panel / controlador en automático',t:'op',o:['Sí','No'],good:'Sí'}],
+ ala:[{k:'pan',p:'Panel en estado normal',t:'op',o:['Sí','No'],good:'Sí'},
+      {k:'pru',p:'¿Sonó en la prueba?',t:'op',o:['Sí','No'],good:'Sí'},
+      {k:'acc',p:'Acceso despejado',t:'op',o:['Sí','No'],good:'Sí'}]
+};
+var EJEMPLO_BOM='Ejemplo: las preguntas de bombas y alarmas se arman con su hoja de bombas y su rutina de alarmas.';
+
+var num=1046;
+var EQ=[
+ {id:'EXT-0001',tipo:'ext',ic:'🧯',nom:'Extintor',area:'Edificio A · 1er piso, salida este',
+  datos:[['EST','1'],['Tipo','ABC'],['Contenido','Dry Chem'],['Capacidad','10 lbs'],['New','Jun-04'],['Hydro','n/a']],
+  H:[{d:-6,r:{cond:['9']},o:'',i:'Personal de Seguridad Industrial'},
+     {d:-37,r:{cond:['4']},o:'Se le puso seguro al pasador en el momento.',i:'Personal de Seguridad Industrial'},
+     {d:-68,r:{cond:['9']},o:'',i:'Personal de Seguridad Industrial'}]}
+];
+/* Números de reporte corridos (de más nuevo a más viejo) */
+(function(){var all=[];EQ.forEach(function(e){e.H.forEach(function(h){h.f=dd(h.d);all.push(h);});});
+ all.sort(function(a,b){return b.f-a.f});all.forEach(function(h){h.n=num--;});})();
+var cur=0;
+function E(){return EQ[cur];}
+
+function cumple(e,h){
+  return CHK[e.tipo].every(function(q){var v=h.r[q.k];
+    if(q.t==='ley') return v&&v.length===1&&v[0]===q.ok;
+    if(q.t==='op') return v===q.good;
+    return true;});
+}
+function estado(e){
+  var u=e.H[0],p=new Date(u.f);p.setMonth(p.getMonth()+1);var dias=Math.ceil((p-hoy)/864e5);
+  if(dias<0) return {c:'ve',b:'Inspección vencida',s:'Tocaba el '+larga(p),p:p};
+  if(dias<=7) return {c:'pr',b:'Vence pronto',s:'Próxima inspección: '+larga(p)+' ('+dias+' días)',p:p};
+  return {c:'ok',b:'Inspección al día',s:'Próxima inspección: '+larga(p),p:p};
+}
+function txt(q,v){if(q.t==='ley') return (v||[]).map(function(c){return c;}).join(', ')||'—';return v||'—';}
+function resumen(e,h){
+  return CHK[e.tipo].map(function(q){var v=h.r[q.k],bad=(q.t==='op'&&v!==q.good)||(q.t==='ley'&&!(v&&v.length===1&&v[0]===q.ok));
+    var show=q.t==='ley'?(v||[]).map(function(c){return q.o[+c-1];}).join(' · '):v;
+    return '<span>'+esc(q.p)+'</span><span'+(bad?' style="color:var(--red)"':'')+'>'+esc(show||'—')+'</span>';}).join('');
+}
+function pintarPick(){
+  $('pick').innerHTML=EQ.map(function(e,i){var s=estado(e);var col={ok:'#2E9D5B',pr:'#E3A008',ve:'#C62828'}[s.c];
+    return '<button class="'+(i===cur?'on':'')+'" onclick="sel('+i+')"><i style="background:'+col+'"></i>'+e.ic+' '+e.id+'</button>';}).join('');
+}
+function pintar(){
+  var e=E(),u=e.H[0],s=estado(e);
+    $('ic').textContent=e.ic;$('ic2').textContent=e.ic;
+  $('eqT').textContent=e.nom+' '+e.id;$('eqS').textContent=e.area;$('eqS2').textContent=e.id+' · '+e.area;
+  $('st').className='status st-'+s.c;$('stB').textContent=s.b;$('stS').textContent=s.s;
+  $('datos').innerHTML=e.datos.map(function(d){return '<dt>'+esc(d[0])+'</dt><dd>'+esc(d[1])+'</dd>';}).join('');
+  var ok=cumple(e,u);
+  $('last').innerHTML='<dl class="kv"><dt>Fecha</dt><dd>'+larga(u.f)+'</dd><dt>Reporte</dt><dd>#'+u.n+'<span class="tag '+(ok?'ok':'bad')+'">'+(ok?'En cumplimiento':'Con hallazgos')+'</span></dd><dt>Inspector</dt><dd>'+esc(u.i)+'</dd></dl><div class="sec" style="margin:14px 0 6px">Resultado</div><div class="res">'+resumen(e,u)+'</div>'+(u.o?'<div class="note">'+esc(u.o)+'</div>':'');
+  $('hist').innerHTML=e.H.map(function(h,i){var ok=cumple(e,h);return '<li'+(h.nuevo?' class="hl"':'')+'><div class="d"><b>'+h.f.getDate()+'</b><small>'+mes(h.f)+'</small></div><div class="t"><b>Inspección mensual'+(h.nuevo?'<span class="new">NUEVO</span>':'')+'<span class="tag '+(ok?'ok':'bad')+'">'+(ok?'OK':'Hallazgo')+'</span></b><span>'+esc(h.i)+' · Reporte #'+h.n+'</span></div><button onclick="verPdf(E(),E().H['+i+'])">PDF</button></li>';}).join('');
+  $('stkCd').textContent=e.id;$('stkA').textContent=e.area;
+}
+function pintarTab(){
+  var c={ok:0,pr:0,ve:0};
+  $('tb').innerHTML=EQ.map(function(e,i){var s=estado(e);c[s.c]++;
+    return '<tr onclick="sel('+i+');tab(\'ver\')"><td><b>'+e.ic+' '+e.id+'</b><small>'+esc(e.area)+'</small></td><td>'+corta(e.H[0].f)+'<small>#'+e.H[0].n+'</small></td><td><span class="pill '+s.c+'">'+{ok:'Al día',pr:'Vence pronto',ve:'Vencida'}[s.c]+'</span></td></tr>';}).join('');
+  $('kpis').innerHTML='<div class="kpi" style="background:#EAF7EF;color:#1E7A45"><b>'+c.ok+'</b><span>Al día</span></div><div class="kpi" style="background:#FFF6E0;color:#B26A00"><b>'+c.pr+'</b><span>Vencen pronto</span></div><div class="kpi" style="background:#FDECEC;color:#C62828"><b>'+c.ve+'</b><span>Vencidas</span></div>';
+}
+function sel(i){cur=i;pintar();armarForm();qr();}
+function tab(t){
+  ['ver','ins'].forEach(function(x){var X=x[0].toUpperCase()+x.slice(1);$('t'+X).classList.toggle('on',x===t);$('v'+X).classList.toggle('hidden',x!==t);});
+  if(t==='ins'&&dentro) setTimeout(iniFirma,30);
+}
+var dentro=false;
+function entrar(){var p=$('pin').value;if(!/^\d{4}$/.test(p)){$('pinErr').textContent='Escribe 4 dígitos.';return;}
+  dentro=true;$('pinBox').classList.add('hidden');$('form').classList.remove('hidden');setTimeout(iniFirma,30);}
+var R={};
+function armarForm(){
+  var e=E();R={};
+  var html=CHK[e.tipo].map(function(q){
+    var pre=(q.t==='ley')?[q.ok]:(q.t==='op'?q.good:e.H[0].r[q.k]);R[q.k]=q.t==='ley'?pre.slice():pre;
+    return '<div class="q"><p>'+esc(q.p)+(q.s?'<small>'+esc(q.s)+'</small>':'')+'</p><div class="chips'+(q.t==='ley'?' legend':'')+'" data-k="'+q.k+'">'+
+      q.o.map(function(o,j){var val=q.t==='ley'?String(j+1):o;var on=q.t==='ley'?pre.indexOf(val)>=0:pre===val;
+        var bad=(q.t==='ley'&&val!==q.ok)||(q.t==='op'&&val!==q.good);
+        return '<span data-v="'+esc(val)+'" class="'+(on?'on':'')+(bad?' bad':'')+'">'+esc(o)+'</span>';}).join('')+'</div></div>';}).join('');
+  if(e.tipo==='bom'||e.tipo==='ala') html+='<div class="warn">'+esc(EJEMPLO_BOM)+'</div>';
+  $('campos').innerHTML=html;
+  $('campos').querySelectorAll('.chips').forEach(function(box){
+    var q=CHK[e.tipo].filter(function(x){return x.k===box.dataset.k;})[0];
+    box.querySelectorAll('span').forEach(function(sp){sp.onclick=function(){
+      var v=sp.dataset.v;
+      if(q.t==='ley'){var a=R[q.k];
+        if(v===q.ok){a=[q.ok];}else{a=a.filter(function(x){return x!==q.ok;});var i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);a.sort(function(x,y){return x-y});}
+        R[q.k]=a;box.querySelectorAll('span').forEach(function(s){s.classList.toggle('on',a.indexOf(s.dataset.v)>=0);});
+      }else{R[q.k]=v;box.querySelectorAll('span').forEach(function(s){s.classList.toggle('on',s===sp);});}
+    };});
+  });
+  $('obs').value='';FOTO=null;var b=$('fotoBox'),im=b.querySelector('img');if(im)im.remove();
+  if(dentro) setTimeout(iniFirma,30);
+}
+var ctx,hay=false,FOTO=null;
+function iniFirma(){
+  var c=$('firma'),r=c.getBoundingClientRect(); if(!r.width) return;
+  c.width=r.width*2;c.height=r.height*2;ctx=c.getContext('2d');ctx.scale(2,2);ctx.lineWidth=2.4;ctx.lineCap='round';ctx.strokeStyle='#011E41';hay=false;
+  var d=false;function pos(e){var b=c.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top];}
+  c.onpointerdown=function(e){e.preventDefault();d=true;var p=pos(e);ctx.beginPath();ctx.moveTo(p[0],p[1]);};
+  c.onpointermove=function(e){if(!d)return;e.preventDefault();var p=pos(e);ctx.lineTo(p[0],p[1]);ctx.stroke();hay=true;};
+  c.onpointerup=c.onpointerleave=function(){d=false;};
+}
+function borrar(){var c=$('firma');if(ctx)ctx.clearRect(0,0,c.width,c.height);hay=false;}
+function foto(inp){var f=inp.files[0];if(!f)return;var img=new Image(),url=URL.createObjectURL(f);img.onload=function(){var s=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);FOTO=c.toDataURL('image/jpeg',.75);var b=$('fotoBox'),im=b.querySelector('img')||document.createElement('img');im.src=FOTO;b.insertBefore(im,b.firstChild);URL.revokeObjectURL(url);};img.src=url;}
+function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},3200);}
+function guardar(){
+  var e=E();
+  var falta=CHK[e.tipo].filter(function(q){var v=R[q.k];return q.t==='ley'?!(v&&v.length):!v;});
+  if(falta.length){$('err').textContent='Falta: '+falta.map(function(q){return q.p}).join(', ');return;}$('err').textContent='';
+  var firma=null; if(hay){var fc=$('firma'),t=document.createElement('canvas');t.width=500;t.height=Math.round(500*fc.height/fc.width);var x=t.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,t.width,t.height);x.drawImage(fc,0,0,t.width,t.height);firma=t.toDataURL('image/jpeg',.85);}
+  var max=0;EQ.forEach(function(q){q.H.forEach(function(h){delete h.nuevo;if(h.n>max)max=h.n;});});
+  var r={};Object.keys(R).forEach(function(k){r[k]=Array.isArray(R[k])?R[k].slice():R[k];});
+  var h={n:max+1,f:new Date(),r:r,o:$('obs').value.trim(),i:$('insp').value||'Inspector',firma:firma,foto:FOTO,nuevo:true};
+  e.H.unshift(h);
+  pintar();armarForm();tab('ver');window.scrollTo({top:$('vVer').getBoundingClientRect().top+window.scrollY-80,behavior:'smooth'});
+  toast('Reporte #'+h.n+' guardado. Ya aparece en el historial del QR.');
+}
+function verPdf(e,h){
+  var w=window.open('','_blank');
+  try{
+    var J=window.jspdf.jsPDF,doc=new J({unit:'pt',format:'letter'}),M=48,W=612,R2=W-M,y;
+    doc.setFillColor(1,30,65);doc.rect(0,0,W,96,'F');doc.setFillColor(198,40,40);doc.rect(0,96,W,5,'F');
+    doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text('Informe de Inspección Mensual',M,44);
+    doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.text(e.nom+' · Protección contra incendios · DEMO',M,63);
+    doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('#'+h.n,R2,54,{align:'right'});
+    y=138;
+    function par(k,v,x){doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(94,113,144);doc.text(k.toUpperCase(),x,y);doc.setFont('helvetica','normal');doc.setFontSize(12);doc.setTextColor(1,30,65);doc.text(doc.splitTextToSize(String(v),240),x,y+16);}
+    par('Equipo',e.id,M);par('Fecha',larga(h.f),330);y+=44;
+    par('Localización',e.area,M);par('Inspector',h.i,330);y+=46;
+    var dat=e.datos.filter(function(d){return d[0]!=='Nota'&&d[0];}).map(function(d){return d[0]+': '+d[1];}).join('   ·   ');
+    doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(94,113,144);doc.text(doc.splitTextToSize(dat,R2-M),M,y);y+=28;
+    doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text('RESULTADO DE LA INSPECCIÓN',M,y);y+=8;
+    CHK[e.tipo].forEach(function(q,i){var v=h.r[q.k];
+      var lines=q.t==='ley'?(v||[]).map(function(c){return q.o[+c-1];}):[v||'—'];
+      var bad=(q.t==='op'&&v!==q.good)||(q.t==='ley'&&!(v&&v.length===1&&v[0]===q.ok));
+      var hgt=Math.max(26,10+lines.length*15);
+      if(i%2===0){doc.setFillColor(244,247,251);doc.rect(M,y,R2-M,hgt,'F');}
+      doc.setFont('helvetica','normal');doc.setFontSize(11);doc.setTextColor(1,30,65);doc.text(q.p,M+10,y+17);
+      doc.setFont('helvetica','bold');if(bad)doc.setTextColor(198,40,40);else doc.setTextColor(30,122,69);
+      lines.forEach(function(l,j){doc.text(String(l),R2-10,y+17+j*15,{align:'right'});});y+=hgt;});
+    y+=10;var ok=cumple(e,h);
+    doc.setFillColor(ok?234:253,ok?247:236,ok?239:236);doc.roundedRect(M,y,R2-M,30,6,6,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(12);if(ok)doc.setTextColor(30,122,69);else doc.setTextColor(198,40,40);
+    doc.text(ok?'Equipo en cumplimiento':'Equipo con hallazgos · requiere seguimiento',M+12,y+20);y+=48;
+    if(h.o){doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(94,113,144);doc.text('COMENTARIOS',M,y);y+=14;doc.setFont('helvetica','normal');doc.setFontSize(11);doc.setTextColor(1,30,65);var l=doc.splitTextToSize(h.o,R2-M);doc.text(l,M,y);y+=l.length*14+14;}
+    if(h.foto){try{var ip=doc.getImageProperties(h.foto),fw=200,fh=fw*ip.height/ip.width;if(fh>180){fh=180;fw=fh*ip.width/ip.height;}doc.addImage(h.foto,'JPEG',M,y,fw,fh);y+=fh+16;}catch(x){}}
+    doc.setDrawColor(200,210,225);doc.line(M,y+50,M+220,y+50);
+    if(h.firma){try{doc.addImage(h.firma,'JPEG',M,y,150,45);}catch(x){}}else{doc.setFont('helvetica','italic');doc.setFontSize(15);doc.setTextColor(30,60,120);doc.text(h.i.split(' ').slice(0,3).join(' '),M+6,y+40);}
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(94,113,144);doc.text('Firma del inspector',M,y+64);
+    doc.setFontSize(8);doc.text('DEMO · Datos de ejemplo · Generado con Historial QR de Automatiza PR · automatizacrm.com',W/2,760,{align:'center'});
+    var url=URL.createObjectURL(doc.output('blob'));if(w)w.location=url;else location.href=url;
+  }catch(x){if(w)w.close();toast('No se pudo abrir el PDF.');}
+}
+function qr(){var b=$('qr');b.innerHTML='';try{new QRCode(b,{text:location.href.split('#')[0]+'#'+E().id,width:208,height:208,colorDark:'#011E41',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});}catch(x){}}
+var m=(location.hash||'').slice(1);EQ.forEach(function(e,i){if(e.id===m)cur=i;});
+pintar();armarForm();qr();
+</script>
+</body>
+</html>
