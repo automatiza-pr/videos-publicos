@@ -1,2 +1,1 @@
 # nombre url
-i_mostrador_inicio.png https://elevenlabsusercontent.com/database/workspace/35643dfeb75e4eb38d6eb7cafd5d29fa/content_generation/BnRr4OTZeKFLcImOsgax/LTRTMA6uG0yl4erl1kOn/content.png?response-content-disposition=attachment%3B%20filename%3D%22ElevenLabs_image_google-nano-banana-2-1_Same%20illustrati_2026-12-06T19%3A58%3A56.png%22%3B%20filename%2A%3DUTF-8%27%27ElevenLabs_image_google-nano-banana-2-1_Same%2520illustrati_2026-12-06T19%253A58%253A56.png&Expires=1796594400&KeyName=assets-cdn-key-1&Signature=04eGQwmm4sUHYXewyRwqEeMgEaI=
