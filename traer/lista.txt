@@ -1,1 +1,4 @@
 # nombre url
+gancho.mp3 https://elevenlabsusercontent.com/database/workspace/35643dfeb75e4eb38d6eb7cafd5d29fa/content_generation/UKhW7JhbUhNdC0ZnZ8FX/FFiYgOwmNbXMisl8N0oT/content.mp3?Expires=1796731200&KeyName=assets-cdn-key-1&Signature=qR13kEd9wzLy4V117mDOAsFPoMI=
+carrera.mp3 https://elevenlabsusercontent.com/database/workspace/35643dfeb75e4eb38d6eb7cafd5d29fa/content_generation/VhUVpF7XfAc9xBJjA1y0/dBPXUFn5qpeaY6P8V9ae/content.mp3?Expires=1796731200&KeyName=assets-cdn-key-1&Signature=pBOFMWk03lZhHOc29hwnYe8wn0I=
+tablero.mp3 https://elevenlabsusercontent.com/database/workspace/35643dfeb75e4eb38d6eb7cafd5d29fa/content_generation/3BTVrmEhpEtUk2GUwnKi/j3DC52lg4djnTZRvyEBW/content.mp3?Expires=1796731200&KeyName=assets-cdn-key-1&Signature=WDUJEXAVIH_S32jtdlKuIuzJwr4=
