@@ -149,6 +149,7 @@
       <div><label class="f">Número de licencia</label><input type="text" id="licencia"></div>
       <div><label class="f">Tablilla del vehículo</label><input type="text" id="tablilla"></div>
     </div>
+    <div class="nota-gps hidden" id="turnoNota" style="margin:-4px 0 10px"></div>
     <div class="grid3">
       <div><label class="f">Galones recogidos</label><input type="number" step="0.1" inputmode="decimal" id="galones"></div>
       <div><label class="f">Fecha</label><input type="date" id="fecha"></div>
@@ -266,6 +267,16 @@ function abrirCliente(cod){
   ['galones','costo','pagado','balance','notas'].forEach(i => $(i).value = '');
   const now = new Date(); $('fecha').value = now.toLocaleDateString('en-CA'); $('hora').value = now.toTimeString().slice(0,5);
   try { ['chofer','licencia','tablilla'].forEach(i => $(i).value = ST.getItem('tw_'+i) || ''); } catch(e){}
+  // Si el chofer ponchó hoy en la app, el chofer, la licencia y la tablilla salen del ponche y no se pueden cambiar aquí
+  try {
+    const t = JSON.parse(ST.getItem('tw_turno') || 'null');
+    const deHoy = t && t.fecha === new Date().toLocaleDateString('en-CA');
+    ['chofer','licencia','tablilla'].forEach(i => { $(i).readOnly = !!deHoy; $(i).style.background = deHoy ? '#f1f5f9' : ''; });
+    if (deHoy) { $('chofer').value = t.chofer || ''; $('licencia').value = t.licencia || ''; $('tablilla').value = t.tablilla || '';
+      $('turnoNota').textContent = '⏱️ Del ponche de hoy (entrada ' + new Date(t.entrada).toLocaleTimeString('es-PR',{hour:'numeric',minute:'2-digit'}) + '). Para cambiar de truck, poncha salida y entrada otra vez en la app.';
+      $('turnoNota').classList.remove('hidden'); }
+    else $('turnoNota').classList.add('hidden');
+  } catch(e){}
   S = { personal:'', foto:null }; SVC_GPS = null; POS = null; verFalta();
   document.querySelectorAll('#personal .chk').forEach(el => { el.classList.remove('on'); el.onclick = () => { document.querySelectorAll('#personal .chk').forEach(x=>x.classList.remove('on')); el.classList.add('on'); S.personal = el.dataset.v; verFalta(); }; });
   $('fotoBox').innerHTML = '<span>📷 Tocar para tomar foto</span><input type="file" accept="image/*" capture="environment" id="fotoIn">';

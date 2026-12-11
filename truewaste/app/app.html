@@ -38,6 +38,24 @@
   #pin { text-align:center; font-size:30px; letter-spacing:10px; margin-bottom:10px; }
   .big { width:100%; font-size:19px; font-weight:700; padding:16px; border:0; border-radius:14px; background:var(--blue); color:#fff; margin-top:10px; }
   .err { color:var(--red); font-weight:600; min-height:22px; margin-top:8px; }
+  /* ponche */
+  #ponche { max-width:460px; margin:0 auto; padding:calc(28px + env(safe-area-inset-top)) 18px 30px; }
+  #ponche .cab { text-align:center; }
+  #ponche .cab img { width:84px; height:84px; object-fit:contain; background:#fff; border-radius:20px; padding:6px; box-shadow:0 4px 18px rgba(0,0,0,.08); }
+  #ponche h1 { color:var(--navy); font-size:23px; margin:12px 0 2px; }
+  #ponche .cab p { color:var(--gray); margin:0 0 16px; }
+  .nombres { display:flex; flex-direction:column; gap:10px; }
+  .nombres button { width:100%; text-align:left; font-size:19px; font-weight:700; padding:16px 18px; border:1.5px solid var(--line); border-radius:14px; background:#fff; color:var(--navy); }
+  .nombres button.otro { font-size:16px; font-weight:600; color:var(--gray); border-style:dashed; }
+  .pf label { display:block; font-weight:700; color:var(--navy); margin:14px 2px 6px; }
+  .pf .quien { font-size:22px; font-weight:800; color:var(--navy); text-align:center; margin:4px 0 2px; }
+  .pf .ayuda { font-size:13px; color:var(--gray); margin:6px 2px 0; }
+  .pf #pTablilla { text-transform:uppercase; font-size:22px; text-align:center; letter-spacing:2px; }
+  .volver { background:none; border:0; color:var(--blue); font-size:16px; font-weight:600; padding:12px 0; width:100%; }
+  .okmsg { background:#dcfce7; color:#166534; border-radius:12px; padding:10px 12px; font-weight:600; margin-bottom:14px; text-align:center; }
+  .turno { background:#eef6ff; border:1px solid #cfe3ff; border-radius:12px; padding:12px; color:var(--navy); font-size:15px; margin-bottom:10px; }
+  .turno b { font-size:17px; }
+  .salida { width:100%; margin-top:4px; padding:14px; border:0; border-radius:12px; background:var(--red); color:#fff; font-size:17px; font-weight:700; }
   /* barra de ruta */
   .bar { position:sticky; top:calc(60px + env(safe-area-inset-top)); z-index:5; background:var(--bg); padding:6px 0 8px; }
   .chips { display:flex; gap:8px; overflow-x:auto; padding:8px 0 2px; scrollbar-width:none; }
@@ -96,13 +114,39 @@
   <h1>App de Choferes</h1>
   <p>True Waste Oil Recycling</p>
   <input id="pin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off">
-  <div id="quienBox" class="hidden" style="margin-top:10px;text-align:left">
-    <label style="display:block;font-weight:700;margin:4px 2px 6px">¿Quién eres?</label>
-    <select id="choferSel" onchange="$('chofer').classList.toggle('hidden', this.value !== '__otro')"></select>
-    <input id="chofer" class="hidden" placeholder="Escribe tu nombre" autocomplete="name" style="margin-top:10px">
-  </div>
   <button class="big" onclick="entrar()">Entrar</button>
   <div class="err" id="loginErr"></div>
+</div>
+
+<!-- ===== PONCHE (empezar turno) ===== -->
+<div id="ponche" class="hidden">
+  <div class="cab">
+    <img class="logo" alt="True Waste">
+    <h1>Empezar turno</h1>
+    <p id="pSub">Toca tu nombre</p>
+  </div>
+  <div id="pMsg" class="okmsg hidden"></div>
+  <div id="pLista">
+    <div class="nombres" id="pNombres"></div>
+  </div>
+  <div id="pForm" class="pf hidden">
+    <div class="quien" id="pQuien"></div>
+    <div id="pOtroBox" class="hidden">
+      <label for="pOtro">Tu nombre</label>
+      <input id="pOtro" placeholder="Nombre y apellido" autocomplete="name">
+    </div>
+    <label for="pTablilla">Tablilla del truck de hoy</label>
+    <input id="pTablilla" placeholder="Ej. HP 17354" autocomplete="off" autocapitalize="characters">
+    <div id="pLicBox" class="hidden">
+      <label for="pLicencia">Tu número de licencia</label>
+      <input id="pLicencia" inputmode="numeric" autocomplete="off">
+      <div class="ayuda">Solo se pide esta vez. Después se llena sola.</div>
+    </div>
+    <button class="big" onclick="ponchar()">⏱️ Ponchar entrada</button>
+    <div class="err" id="pErr"></div>
+    <button class="volver" onclick="mostrarPonche()">← No soy yo</button>
+  </div>
+  <button class="volver" id="pSalirBtn" onclick="salirSinConfirmar()">Salir de la app</button>
 </div>
 
 <!-- ===== APP ===== -->
@@ -155,6 +199,12 @@
       <div id="listaHoy"></div>
       <div class="card hidden" id="instalar"></div>
       <div class="card">
+        <h3>Turno</h3>
+        <div class="turno" id="turnoTxt"></div>
+        <button class="salida" onclick="poncharSalida()">⏱️ Ponchar salida</button>
+        <div class="err" id="salErr"></div>
+      </div>
+      <div class="card">
         <h3>Sesión</h3>
         <p id="sesionTxt"></p>
         <button class="cerrar" onclick="salir()">Salir de la app</button>
@@ -199,11 +249,6 @@ async function entrar(){
   const p = $('pin').value.trim();
   $('loginErr').textContent = '';
   if (!p) { $('loginErr').textContent = 'Escribe el PIN.'; return; }
-  if (D && PIN === p && !$('quienBox').classList.contains('hidden')) {
-    const sv = $('choferSel').value, n = sv === '__otro' ? $('chofer').value.trim() : sv;
-    if (!n) { $('loginErr').textContent = sv === '__otro' ? 'Escribe tu nombre.' : 'Escoge tu nombre.'; return; }
-    guardarChofer(n); LS.set('tw_app_pin', p); $('quienBox').classList.add('hidden'); mostrarApp(); return;
-  }
   PIN = p;
   const ok = await cargar(true);
   if (!ok) { PIN = ''; return; }
@@ -212,8 +257,8 @@ async function entrar(){
 function salir(){
   if (!confirmar()) return;
   ['tw_app_pin','tw_app_data','tw_app_ruta'].forEach(LS.del);
-  LS.del('tw_pin'); LS.del('tw_app'); LS.del('tw_chofer'); $('quienBox').classList.add('hidden');
-  PIN = ''; D = null; $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('pin').value = '';
+  LS.del('tw_pin'); LS.del('tw_app'); borrarTurnoLocal();
+  PIN = ''; D = null; $('app').classList.add('hidden'); $('ponche').classList.add('hidden'); $('login').classList.remove('hidden'); $('pin').value = '';
 }
 function confirmar(){ return window.__salirOk ? true : (window.__salirOk = true, $('sesionTxt').textContent = 'Toca "Salir" otra vez para confirmar.', setTimeout(()=>{ window.__salirOk=false; pintarSesion(); }, 4000), false); }
 
@@ -235,35 +280,107 @@ async function cargar(mostrar){
     $('loginErr').textContent = 'No hay conexión. Intenta de nuevo.'; return false;
   }
 }
-// ===== Chofer (lista que viene del servidor, según la zona del PIN) =====
+// ===== Ponche: el chofer toca su nombre, pone la tablilla (y la licencia solo la primera vez) =====
 const listaChoferes = () => (D && Array.isArray(D.choferes)) ? D.choferes : [];
-function guardarChofer(n){
-  LS.set('tw_chofer', n);
-  const f = listaChoferes().find(x => x.n === n);
-  LS.set('tw_tablilla', f ? (f.t || '') : ''); LS.set('tw_licencia', f ? (f.l || '') : '');
+let P_NOMBRE = '', P_LIC = '';
+function leerTurno(){ try { return JSON.parse(LS.get('tw_turno') || 'null'); } catch(e){ return null; } }
+function turnoHoy(){ const t = leerTurno(); return (t && t.fecha === hoy() && D && t.zona === D.zona) ? t : null; }
+function guardarTurnoLocal(t){
+  LS.set('tw_turno', JSON.stringify(t));
+  // El formulario de aceite y el de trampas toman estos datos solos
+  LS.set('tw_chofer', t.chofer || ''); LS.set('tw_tablilla', t.tablilla || ''); LS.set('tw_licencia', t.licencia || '');
 }
-function pedirChofer(){
-  const L = listaChoferes();
-  $('choferSel').innerHTML = '<option value="">— Escoge tu nombre —</option>'
-    + L.map(x => '<option value="'+esc(x.n)+'">'+esc(x.n)+(x.c && x.c !== 'Chofer' ? ' ('+esc(x.c.toLowerCase())+')' : '')+'</option>').join('')
-    + '<option value="__otro">Otro (escribir nombre)</option>';
-  if (!L.length) $('choferSel').value = '__otro';
-  $('chofer').classList.toggle('hidden', $('choferSel').value !== '__otro');
-  $('quienBox').classList.remove('hidden'); $('pin').value = PIN;
-  $('app').classList.add('hidden'); $('login').classList.remove('hidden');
-  $('loginErr').textContent = 'Escoge tu nombre y toca Entrar.';
+function borrarTurnoLocal(){ ['tw_turno','tw_chofer','tw_tablilla','tw_licencia'].forEach(LS.del); }
+function horaCorta(iso){ const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('es-PR', {hour:'numeric', minute:'2-digit'}); }
+async function apiPonche(body){
+  const r = await fetch(BASE + 'truewaste/api/ponche', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(Object.assign({pin:PIN}, body))});
+  return r.json();
+}
+function leerGps(ms){
+  return new Promise(res => {
+    if (!navigator.geolocation) return res('');
+    let listo = false; const fin = v => { if (!listo) { listo = true; res(v); } };
+    setTimeout(() => fin(''), ms);
+    navigator.geolocation.getCurrentPosition(p => fin(p.coords.latitude.toFixed(6) + ',' + p.coords.longitude.toFixed(6)), () => fin(''), {enableHighAccuracy:true, timeout:ms, maximumAge:60000});
+  });
+}
+function mostrarPonche(msg){
+  $('login').classList.add('hidden'); $('app').classList.add('hidden'); $('ponche').classList.remove('hidden');
+  $('pForm').classList.add('hidden'); $('pLista').classList.remove('hidden'); $('pSalirBtn').classList.remove('hidden');
+  $('pSub').textContent = 'Zona ' + D.zona + ' · Toca tu nombre';
+  if (msg) { $('pMsg').textContent = msg; $('pMsg').classList.remove('hidden'); } else $('pMsg').classList.add('hidden');
+  $('pNombres').innerHTML = listaChoferes().map((x, i) => '<button onclick="elegir(' + i + ')">' + esc(x.n) + '</button>').join('')
+    + '<button class="otro" onclick="elegir(-1)">No estoy en la lista</button>';
+  window.scrollTo(0,0);
+}
+async function elegir(i){
+  const otro = i < 0;
+  P_NOMBRE = otro ? '' : listaChoferes()[i].n; P_LIC = '';
+  $('pErr').textContent = ''; $('pTablilla').value = ''; $('pLicencia').value = ''; $('pOtro').value = '';
+  $('pQuien').textContent = otro ? '' : P_NOMBRE;
+  $('pOtroBox').classList.toggle('hidden', !otro);
+  $('pLicBox').classList.add('hidden');
+  if (!otro) {
+    ov(true, 'Buscando tu turno…');
+    try {
+      const j = await apiPonche({accion:'estado', chofer:P_NOMBRE});
+      ov(false);
+      if (!j.ok) { $('pMsg').textContent = j.error || 'No se pudo buscar el turno.'; $('pMsg').classList.remove('hidden'); return; }
+      if (j.turno && j.turno.estado === 'abierto') { guardarTurnoLocal(Object.assign({zona: D.zona}, j.turno)); mostrarApp(); return; }
+      P_LIC = j.licencia || '';
+      $('pLicBox').classList.toggle('hidden', !!j.licencia_guardada);
+    } catch(e) { ov(false); $('pMsg').textContent = 'No hay señal. Para ponchar hace falta internet; intenta de nuevo.'; $('pMsg').classList.remove('hidden'); return; }
+  } else $('pLicBox').classList.remove('hidden');
+  $('pMsg').classList.add('hidden'); $('pLista').classList.add('hidden'); $('pSalirBtn').classList.add('hidden'); $('pForm').classList.remove('hidden');
+  setTimeout(() => $(otro ? 'pOtro' : 'pTablilla').focus(), 60);
+}
+async function ponchar(){
+  const err = $('pErr'); err.textContent = '';
+  const nombre = P_NOMBRE || $('pOtro').value.trim();
+  const tab = $('pTablilla').value.trim().toUpperCase();
+  const lic = $('pLicencia').value.trim();
+  const pideLic = !$('pLicBox').classList.contains('hidden');
+  if (!nombre) { err.textContent = 'Escribe tu nombre.'; return; }
+  if (!tab) { err.textContent = 'Escribe la tablilla del truck.'; return; }
+  if (pideLic && !lic) { err.textContent = 'Escribe tu número de licencia.'; return; }
+  ov(true, 'Ponchando…');
+  const gps = await leerGps(5000);
+  try {
+    const j = await apiPonche({accion:'entrada', chofer:nombre, tablilla:tab, licencia: pideLic ? lic : '', gps});
+    ov(false);
+    if (!j.ok || !j.turno) { err.textContent = j.error || 'No se pudo ponchar. Intenta de nuevo.'; return; }
+    guardarTurnoLocal(Object.assign({zona: D.zona}, j.turno));
+    mostrarApp();
+  } catch(e) { ov(false); err.textContent = 'No hay señal. Intenta de nuevo.'; }
+}
+async function poncharSalida(){
+  const t = turnoHoy(); const err = $('salErr'); err.textContent = '';
+  if (!t) { mostrarPonche(); return; }
+  if (!window.__salidaOk) { window.__salidaOk = true; err.textContent = 'Toca "Ponchar salida" otra vez para confirmar.'; setTimeout(() => { window.__salidaOk = false; err.textContent = ''; }, 4000); return; }
+  window.__salidaOk = false;
+  ov(true, 'Ponchando salida…');
+  const gps = await leerGps(5000);
+  try {
+    const j = await apiPonche({accion:'salida', chofer:t.chofer, id:t.id, gps});
+    ov(false);
+    if (!j.ok) { err.textContent = j.error || 'No se pudo ponchar la salida.'; return; }
+    borrarTurnoLocal();
+    const hs = j.turno && j.turno.salida ? horaCorta(j.turno.salida) : horaCorta(new Date().toISOString());
+    mostrarPonche('Salida ponchada a las ' + hs + '. ¡Buen trabajo, ' + t.chofer.split(' ')[0] + '!');
+  } catch(e) { ov(false); err.textContent = 'No hay señal. Intenta de nuevo.'; }
 }
 function salirSinConfirmar(){ window.__salirOk = true; salir(); window.__salirOk = false; }
 
 function mostrarApp(){
-  if (!LS.get('tw_chofer')) { pedirChofer(); return; }
-  { const f = listaChoferes().find(x => x.n === LS.get('tw_chofer')); if (f) { LS.set('tw_tablilla', f.t || ''); LS.set('tw_licencia', f.l || ''); } }
-  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  const T = turnoHoy();
+  if (!T) { borrarTurnoLocal(); if ($('ponche').classList.contains('hidden')) mostrarPonche(); return; }
+  guardarTurnoLocal(T);
+  $('login').classList.add('hidden'); $('ponche').classList.add('hidden'); $('app').classList.remove('hidden');
   D.clientes.forEach(c => { c._h = (D.hist && D.hist[c.codigo]) || []; c._hoy = c._h.some(h => h.f === hoy()); c._tel = c.celular || c.telefono || ''; });
   const rutas = [...new Set(D.clientes.map(c => c.ruta).filter(Boolean))].sort();
   if (!rutas.includes(RUTA)) RUTA = rutas[0] || '';
   $('selRuta').innerHTML = rutas.map(r => '<option'+(r===RUTA?' selected':'')+'>'+esc(r)+'</option>').join('');
-  $('hSub').textContent = 'Zona ' + D.zona + ' · ' + (LS.get('tw_chofer') || '');
+  $('hSub').textContent = T.chofer + ' · Truck ' + (T.tablilla || '—');
   pintarRuta(); pintarBuscar(); pintarHoy(); pintarSesion(); pintarInstalar();
 }
 function setRuta(r){ RUTA = r; LS.set('tw_app_ruta', r); pintarRuta(); window.scrollTo(0,0); }
@@ -324,7 +441,12 @@ function pintarHoy(){
   $('resHoy').innerHTML = '<div><b>' + H.length + '</b><span>Recogidos hoy</span></div><div><b>' + (Math.round(gal*10)/10) + '</b><span>Galones</span></div>';
   $('listaHoy').innerHTML = H.length ? H.map(x => '<div class="card hoyItem"><div><b>' + esc(x.c.cliente) + '</b><small>' + esc(x.c.pueblo) + ' · ' + esc(x.h.hr||'') + (x.h.g ? ' · ' + x.h.g + ' gal' : '') + (x.h.ch ? ' · ' + esc(x.h.ch) : '') + '</small></div>' + (x.h.pdf ? '<a href="' + esc(x.h.pdf) + '" target="_blank" rel="noopener">Recibo</a>' : '') + '</div>').join('') : '<div class="vacio">Todavía no hay recogidos hoy en la zona ' + esc(D.zona) + '.</div>';
 }
-function pintarSesion(){ if (D) $('sesionTxt').textContent = 'Chofer: ' + (LS.get('tw_chofer')||'—') + ' · Zona ' + D.zona + '. Actualizado ' + new Date(D.generado||Date.now()).toLocaleTimeString('es-PR',{hour:'numeric',minute:'2-digit'}); }
+function pintarSesion(){
+  if (!D) return;
+  const t = turnoHoy();
+  $('turnoTxt').innerHTML = t ? '<b>' + esc(t.chofer) + '</b><br>Truck ' + esc(t.tablilla || '—') + ' · Entrada ' + esc(horaCorta(t.entrada)) : 'Sin turno';
+  $('sesionTxt').textContent = 'Zona ' + D.zona + '. Actualizado ' + new Date(D.generado||Date.now()).toLocaleTimeString('es-PR',{hour:'numeric',minute:'2-digit'});
+}
 
 // ===== Detalle =====
 function detalle(cod){

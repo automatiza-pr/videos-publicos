@@ -276,6 +276,8 @@ function initForm(){
   document.getElementById('fecha').value = now.toLocaleDateString('en-CA');
   document.getElementById('hora').value = now.toTimeString().slice(0,5);
   try { document.getElementById('tecnico').value = ST.getItem('tw_tecnico') || ''; } catch(e){}
+  // Si hay ponche de hoy en la app, el técnico sale con el nombre del chofer que ponchó
+  try { const t = JSON.parse(ST.getItem('tw_turno') || 'null'); if (t && t.chofer && t.fecha === now.toLocaleDateString('en-CA')) document.getElementById('tecnico').value = t.chofer; } catch(e){}
   // inspección
   let h = '<tr><th></th>' + COLS.map(c=>'<th>'+c+'</th>').join('') + '</tr>';
   ROWS.forEach((r,i) => { h += '<tr><td class="rl">'+r+'</td>' + COLS.map((c,j)=>'<td class="c" data-k="'+i+'_'+j+'"></td>').join('') + '</tr>'; });
