@@ -1,3 +1,1 @@
 # nombre url
-prueba-posts-navidad.png https://javierautomation.app.n8n.cloud/webhook/4653784f-36dd-4164-80d3-aa0d62df107f/posts-arte-img/prueba-automatizapr-2026-12-22-crijk.png
-prueba-posts-eficiencia.png https://javierautomation.app.n8n.cloud/webhook/4653784f-36dd-4164-80d3-aa0d62df107f/posts-arte-img/prueba-automatizapr-2026-12-24-xdm9v.png
