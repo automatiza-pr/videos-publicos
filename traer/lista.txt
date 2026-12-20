@@ -1,1 +1,3 @@
 # nombre url
+anime.png https://res-prod.buzzy.now/file-service/b9fea703-8634-4a98-9e6f-f686d1f8f5a0.png
+clip.mp4 https://res-prod.buzzy.now/file-service/31a95ca0-adfd-43b4-8732-e7f05de93b1f.mp4
