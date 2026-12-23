@@ -1,3 +1,1 @@
 # nombre url
-c1.mp4 https://res-prod.buzzy.now/file-service/6687f317-a7a4-3b6b-b72c-cbc668aa27a4.mp4
-c2.mp4 https://res-prod.buzzy.now/file-service/56dd14c7-d293-38a8-a235-c25dc56e9c4b.mp4
