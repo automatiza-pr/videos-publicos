@@ -116,6 +116,7 @@
   <input id="pin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off">
   <button class="big" onclick="entrar()">Entrar</button>
   <div class="err" id="loginErr"></div>
+  <button class="volver" onclick="abrirAdmin()">Acceso administración</button>
 </div>
 
 <!-- ===== PONCHE (empezar turno) ===== -->
@@ -191,6 +192,7 @@
         <h3>¿No lee el QR?</h3>
         <p>Abre la cámara normal del celular y apúntala al código. Se abre la página de la trampa; ahí dale a llenar reporte.</p>
       </div>
+      <button class="volver" onclick="abrirAdmin()">Acceso administración</button>
     </section>
 
     <!-- Hoy -->
@@ -472,6 +474,9 @@ function recoger(cod){
   location.href = BASE + 'truewaste/aceite?c=' + encodeURIComponent(cod);
 }
 
+// ===== Acceso administración (Rita): otra página, con su propio PIN =====
+function abrirAdmin(){ location.href = BASE + 'truewaste/admin'; }
+
 // ===== Trampas: escáner QR =====
 let STREAM = null, SCAN = false;
 async function escanear(){
@@ -502,7 +507,7 @@ function leido(txt){
   pararScan();
   let k = null; try { const u = new URL(txt); if (/truewaste\/(t|m)$/.test(u.pathname)) k = u.searchParams.get('k'); } catch(e){}
   if (!k) { $('scanErr').textContent = 'Ese QR no es de una trampa de True Waste.'; return; }
-  LS.set('tw_pin', PIN); LS.set('tw_app', '1');
+  LS.set('tw_pin', PIN); LS.set('tw_app', '1'); LS.del('tw_admin');
   ov(true, 'Abriendo la trampa…');
   location.href = BASE + 'truewaste/m?k=' + encodeURIComponent(k);
 }

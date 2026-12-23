@@ -261,10 +261,10 @@ document.getElementById('pin').addEventListener('keydown', e => { if (e.key==='E
 (function(){ try {
   if (ST.getItem('tw_app') !== '1') return;
   const h = document.querySelector('header.app'); const btn = document.createElement('a');
-  btn.textContent = '← App'; btn.href = BASE + 'truewaste/app';
+  const adm = ST.getItem('tw_admin') === '1'; btn.textContent = adm ? '← Trampas' : '← App'; btn.href = BASE + (adm ? 'truewaste/admin' : 'truewaste/app');
   btn.style.cssText = 'margin-left:auto;font-size:15px;padding:8px 14px;border:1px solid #d7dde8;border-radius:8px;background:#fff;color:#1b2a4a;text-decoration:none;font-weight:700';
   h.appendChild(btn);
-  const d = document.getElementById('doneArea'); if (d) { const v = btn.cloneNode(true); v.textContent = 'Volver a la app'; v.style.cssText = ''; d.querySelector('.ok').appendChild(v); }
+  const d = document.getElementById('doneArea'); if (d) { const v = btn.cloneNode(true); v.textContent = adm ? 'Volver a trampas' : 'Volver a la app'; v.style.cssText = ''; d.querySelector('.ok').appendChild(v); }
   const sp = ST.getItem('tw_pin'); if (sp) { document.getElementById('pin').value = sp; checkPin(); }
 } catch(e){} })();
 
