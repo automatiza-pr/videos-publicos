@@ -253,7 +253,7 @@ async function checkPin(){
   const p = document.getElementById('pin').value.trim();
   const r = await fetch(BASE + 'truewaste/api/pin', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({k:T.token, pin:p})});
   const j = await r.json().catch(()=>({}));
-  if (j.ok && (j.zona || 'Bayamón') === 'Bayamón') { PIN = p; document.getElementById('pinScreen').classList.add('hidden'); document.getElementById('formArea').classList.remove('hidden'); initForm(); }
+  if (j.ok) { PIN = p; document.getElementById('pinScreen').classList.add('hidden'); document.getElementById('formArea').classList.remove('hidden'); initForm(); }
   else document.getElementById('pinErr').textContent = 'PIN incorrecto';
 }
 document.getElementById('pin').addEventListener('keydown', e => { if (e.key==='Enter') checkPin(); });
