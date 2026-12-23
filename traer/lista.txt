@@ -1,3 +1,1 @@
 # nombre url
-clip1.mp3 https://res-prod.buzzy.now/file-service/83f6abfe-abae-44f5-aa46-5640343ae1d6.mp3
-clip2.mp3 https://res-prod.buzzy.now/file-service/0b0b70ed-70fb-436c-ae63-c1f1016b892f.mp3
