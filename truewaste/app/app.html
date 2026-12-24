@@ -178,19 +178,22 @@
 
     <!-- Trampas -->
     <section id="vTrampas" class="hidden">
+      <div class="bar">
+        <select id="selRutaT" onchange="setRuta(this.value)"></select>
+        <input id="qT" type="search" placeholder="🔍 Buscar en toda la zona" oninput="pintarTrampas()" style="margin-top:8px">
+        <div class="chips" id="chipsTrampas"></div>
+      </div>
+      <div class="err" id="trErr"></div>
+      <div id="listaTrampas"></div>
       <div class="card">
-        <h3>Trampa de grasa</h3>
-        <p>Escanea el código QR pegado en la trampa para llenar el reporte.</p>
+        <h3>¿Tienes el QR al frente?</h3>
+        <p>Escanéalo y abre el reporte de esa trampa más rápido.</p>
         <button class="big" id="btnScan" onclick="escanear()">📷 Escanear QR</button>
         <div id="scanBox" class="hidden" style="margin-top:12px">
           <video id="video" playsinline muted></video>
           <button class="cerrar" onclick="pararScan()">Cancelar</button>
         </div>
         <div class="err" id="scanErr"></div>
-      </div>
-      <div class="card">
-        <h3>¿No lee el QR?</h3>
-        <p>Abre la cámara normal del celular y apúntala al código. Se abre la página de la trampa; ahí dale a llenar reporte.</p>
       </div>
       <button class="volver" onclick="abrirAdmin()">Acceso administración</button>
     </section>
@@ -260,7 +263,7 @@ function salir(){
   if (!confirmar()) return;
   ['tw_app_pin','tw_app_data','tw_app_ruta'].forEach(LS.del);
   LS.del('tw_pin'); LS.del('tw_app'); borrarTurnoLocal();
-  PIN = ''; D = null; $('app').classList.add('hidden'); $('ponche').classList.add('hidden'); $('login').classList.remove('hidden'); $('pin').value = '';
+  PIN = ''; D = null; TR = null; $('app').classList.add('hidden'); $('ponche').classList.add('hidden'); $('login').classList.remove('hidden'); $('pin').value = '';
 }
 function confirmar(){ return window.__salirOk ? true : (window.__salirOk = true, $('sesionTxt').textContent = 'Toca "Salir" otra vez para confirmar.', setTimeout(()=>{ window.__salirOk=false; pintarSesion(); }, 4000), false); }
 
@@ -381,11 +384,11 @@ function mostrarApp(){
   D.clientes.forEach(c => { c._h = (D.hist && D.hist[c.codigo]) || []; c._hoy = c._h.some(h => h.f === hoy()); c._tel = c.celular || c.telefono || ''; });
   const rutas = [...new Set(D.clientes.map(c => c.ruta).filter(Boolean))].sort();
   if (!rutas.includes(RUTA)) RUTA = rutas[0] || '';
-  $('selRuta').innerHTML = rutas.map(r => '<option'+(r===RUTA?' selected':'')+'>'+esc(r)+'</option>').join('');
+  $('selRutaT').innerHTML = $('selRuta').innerHTML = rutas.map(r => '<option'+(r===RUTA?' selected':'')+'>'+esc(r)+'</option>').join('');
   $('hSub').textContent = T.chofer + ' · Truck ' + (T.tablilla || '—');
-  pintarRuta(); pintarBuscar(); pintarHoy(); pintarSesion(); pintarInstalar();
+  pintarRuta(); pintarBuscar(); pintarHoy(); pintarSesion(); pintarInstalar(); pintarTrampas(); cargarTrampas();
 }
-function setRuta(r){ RUTA = r; LS.set('tw_app_ruta', r); pintarRuta(); window.scrollTo(0,0); }
+function setRuta(r){ RUTA = r; LS.set('tw_app_ruta', r); $('selRuta').value = r; $('selRutaT').value = r; $('qT').value = ''; pintarRuta(); pintarTrampas(); window.scrollTo(0,0); }
 
 // ===== Tarjeta de cliente =====
 function mapsUrl(c){
@@ -421,7 +424,7 @@ function pintarRuta(){
   $('resRuta').innerHTML = '<div><b>' + L.length + '</b><span>Clientes</span></div><div><b>' + hechos + '</b><span>Hechos hoy</span></div><div><b>' + (Math.round(gal*10)/10) + '</b><span>Galones hoy</span></div>';
   const V = L.filter(c => FILTRO==='todos' || (FILTRO==='pend' && !c._hoy) || (FILTRO==='hechos' && c._hoy) || (FILTRO==='sintel' && !c._tel));
   $('listaRuta').innerHTML = V.length ? V.map(c => tarjeta(c, false)).join('') : '<div class="vacio">No hay clientes en este filtro.</div>';
-  $('hTitulo').textContent = 'Mi ruta';
+  if (!$('vRuta').classList.contains('hidden')) $('hTitulo').textContent = 'Mi ruta';
 }
 
 // ===== Buscar =====
@@ -477,7 +480,75 @@ function recoger(cod){
 // ===== Acceso administración (Rita): otra página, con su propio PIN =====
 function abrirAdmin(){ location.href = BASE + 'truewaste/admin'; }
 
-// ===== Trampas: escáner QR =====
+// ===== Trampas: lista por ruta, igual que aceite =====
+let TR = null, FILTRO_T = 'todos';
+async function apiTrampas(body){
+  const r = await fetch(BASE + 'truewaste/api/admin', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(Object.assign({app:true, pin:PIN}, body))});
+  return r.json();
+}
+async function cargarTrampas(){
+  try {
+    const j = await apiTrampas({accion:'datos'});
+    if (!j.ok) throw 0;
+    TR = {}; j.trampas.forEach(t => (TR[t.cliente_codigo] = TR[t.cliente_codigo] || []).push(t));
+    $('trErr').textContent = '';
+  } catch(e) { if (!TR) $('trErr').textContent = 'No pude cargar las trampas. Revisa la señal y toca ↻.'; }
+  pintarTrampas();
+  return !!TR;
+}
+const trampasDe = c => (TR && TR[c.codigo]) || [];
+const limpiaHoy = c => trampasDe(c).some(t => t.ultimo === hoy());
+function pintarTrampas(){
+  if (!D) return;
+  const q = norm($('qT').value).trim(), buscando = q.length >= 2;
+  const L = D.clientes.filter(c => buscando ? norm([c.cliente, c.codigo, c.pueblo, c.direccion].join(' ')).includes(q) : c.ruta === RUTA);
+  const F = { todos:['Todos', () => true], con:['Con trampa', c => trampasDe(c).length > 0], hechas:['Hechas hoy', limpiaHoy] };
+  $('chipsTrampas').innerHTML = Object.keys(F).map(k => '<button class="chip' + (k===FILTRO_T?' on':'') + '" onclick="FILTRO_T=\'' + k + '\';pintarTrampas()">' + F[k][0] + ' (' + L.filter(F[k][1]).length + ')</button>').join('');
+  const V = L.filter(F[FILTRO_T][1]).slice(0, buscando ? 60 : undefined);
+  $('listaTrampas').innerHTML = V.map(c => {
+    const ts = trampasDe(c), u = ts.map(t => t.ultimo).filter(Boolean).sort().pop(), h = limpiaHoy(c);
+    const tag = h ? '<span class="tag ok">✔ Limpieza hoy</span>' : u ? '<span class="tag">Última limpieza: ' + esc(fechaCorta(u)) + '</span>' : ts.length ? '<span class="tag">Sin limpiezas en el sistema</span>' : TR ? '<span class="tag">Trampa sin registrar</span>' : '';
+    return '<div class="cli' + (h ? ' hecho' : '') + '"><div class="row1"><div class="nm"><b>' + esc(c.cliente) + '</b><small>' + esc([c.direccion, c.pueblo].filter(Boolean).join(' · ')) + (buscando ? ' · ' + esc(c.ruta) : '') + '</small></div><span class="cod">' + c.codigo + '</span></div>' +
+      '<div class="tags">' + tag + (ts.length > 1 ? '<span class="tag">' + ts.length + ' trampas</span>' : '') + '</div>' +
+      '<div class="acc"><a class="go" href="' + mapsUrl(c) + '" target="_blank" rel="noopener">🧭 Llegar</a><a class="' + (c._tel ? '' : 'off') + '" href="' + (c._tel ? telHref(c._tel) : '#') + '">📞 Llamar</a><button class="rec" onclick="reporteTrampa(\'' + c.codigo + '\')">🧾 Reporte</button></div></div>';
+  }).join('') || '<div class="vacio">No hay clientes en este filtro.</div>';
+}
+async function reporteTrampa(cod){
+  const c = D.clientes.find(x => x.codigo === cod); if (!c) return;
+  if (!TR) { ov(true, 'Buscando la trampa…'); const ok = await cargarTrampas(); ov(false); if (!ok) { window.scrollTo(0,0); return; } }
+  const ts = trampasDe(c);
+  if (ts.length === 1) return irReporte(ts[0].token);
+  if (ts.length) return escogerTrampa(c, ts);
+  $('sheetIn').innerHTML = '<h2>' + esc(c.cliente) + '</h2><p style="color:var(--gray)">Es la primera vez que se abre esta trampa. Escribe dónde está y se queda registrada.</p>' +
+    '<input id="trUbi" maxlength="120" placeholder="Ej. afuera, detrás de la cocina"><div class="err" id="trUbiErr"></div>' +
+    '<button class="big" id="trBtn">Registrar y llenar reporte</button><button class="cerrar" onclick="cerrarSheet()">Cancelar</button>';
+  $('sheet').classList.remove('hidden');
+  $('trBtn').addEventListener('click', async () => {
+    const ubicacion = $('trUbi').value.trim();
+    if (!ubicacion) { $('trUbiErr').textContent = 'Escribe dónde está la trampa.'; return; }
+    $('trBtn').disabled = true; ov(true, 'Registrando la trampa…');
+    try {
+      const j = await apiTrampas({accion:'registrar', codigo:cod, ubicacion});
+      ov(false);
+      if (j.ok && j.existentes && j.existentes.length > 1) return escogerTrampa(c, j.existentes);
+      if (j.ok) return irReporte((j.existentes ? j.existentes[0] : j.trampa).token);
+      $('trUbiErr').textContent = j.error || 'No se pudo registrar.';
+    } catch(e) { ov(false); $('trUbiErr').textContent = 'No hay señal. Intenta de nuevo.'; }
+    $('trBtn').disabled = false;
+  });
+}
+function escogerTrampa(c, ts){
+  $('sheetIn').innerHTML = '<h2>' + esc(c.cliente) + '</h2><p style="color:var(--gray)">¿Cuál trampa vas a limpiar?</p><div class="nombres">' + ts.map((t,i) => '<button data-i="' + i + '">' + esc(t.ubicacion || t.codigo) + '</button>').join('') + '</div><button class="cerrar" onclick="cerrarSheet()">Cancelar</button>';
+  $('sheetIn').querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => irReporte(ts[b.dataset.i].token)));
+  $('sheet').classList.remove('hidden');
+}
+function irReporte(k){
+  LS.set('tw_pin', PIN); LS.set('tw_app', '1'); LS.del('tw_admin');
+  ov(true, 'Abriendo la trampa…');
+  location.href = BASE + 'truewaste/m?k=' + encodeURIComponent(k);
+}
+
+// ===== Trampas: escáner QR (atajo) =====
 let STREAM = null, SCAN = false;
 async function escanear(){
   $('scanErr').textContent = '';
@@ -507,9 +578,7 @@ function leido(txt){
   pararScan();
   let k = null; try { const u = new URL(txt); if (/truewaste\/(t|m)$/.test(u.pathname)) k = u.searchParams.get('k'); } catch(e){}
   if (!k) { $('scanErr').textContent = 'Ese QR no es de una trampa de True Waste.'; return; }
-  LS.set('tw_pin', PIN); LS.set('tw_app', '1'); LS.del('tw_admin');
-  ov(true, 'Abriendo la trampa…');
-  location.href = BASE + 'truewaste/m?k=' + encodeURIComponent(k);
+  irReporte(k);
 }
 
 // ===== Pestañas =====
@@ -538,7 +607,7 @@ try { if (ST.real && 'serviceWorker' in navigator) navigator.serviceWorker.regis
 
 // ===== Arranque =====
 $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(); });
-if (PIN) { cargar(true).then(ok => { if (ok) { const t = LS.get('tw_app_tab'); if (t && t !== 'Trampas') ver(t); } }); }
+if (PIN) { cargar(true).then(ok => { if (ok) { const t = LS.get('tw_app_tab'); if (t) ver(t); } }); }
 else $('login').classList.remove('hidden');
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && D && PIN) cargar(false); });
 </script>
