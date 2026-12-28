@@ -1,3 +1,1 @@
 # nombre url
-carmen.mp3 https://elevenlabsusercontent.com/database/workspace/35643dfeb75e4eb38d6eb7cafd5d29fa/content_generation/y4kiR1B5eazWNMl4Iqe9/G8C3khNFjyydckoL0MiW/content.mp3?Expires=1798542000&KeyName=assets-cdn-key-1&Signature=2zeBqBOhWm3I_K7RJS_Y8hIJFw4=
-yari.mp3 https://elevenlabsusercontent.com/database/workspace/35643dfeb75e4eb38d6eb7cafd5d29fa/content_generation/Wqo8AViQWKoSZSNiqUeP/tnEId2A1SPzxjxbINaWH/content.mp3?Expires=1798542000&KeyName=assets-cdn-key-1&Signature=zxAI_yAEYGrm7Hfft1MyFN1mRUo=
