@@ -121,7 +121,8 @@ async function cargarEmpleados(){
   EMPS = j.empleados;
   const act = EMPS.filter(e => e.activo), sin = act.filter(e => !e.tiene_pin).length;
   $('nota').textContent = act.length + (act.length===1 ? ' empleado' : ' empleados') + (sin ? ' · ' + sin + ' sin PIN' : '');
-  const tarj = e => '<div class="cli"><b>'+esc(e.nombre)+'</b><small>'+esc(e.puesto)+'</small><small>'+(!e.activo ? 'Inactivo: no puede ponchar' : e.tiene_pin ? 'PIN puesto' : 'Sin PIN: todavía no puede ponchar')+'</small><div class="acc">'
+  const olv = e => (e.olvidos || []).map(o => '<small style="color:var(--red);font-weight:600">No ponchó la salida el '+esc(fd(o.fecha))+(o.entrada ? ' (entró a las '+esc(new Date(o.entrada).toLocaleTimeString('es-PR',{hour:'numeric',minute:'2-digit'}))+')' : '')+'</small>').join('');
+  const tarj = e => '<div class="cli"><b>'+esc(e.nombre)+'</b><small>'+esc(e.puesto)+'</small><small>'+(!e.activo ? 'Inactivo: no puede ponchar' : e.tiene_pin ? 'PIN puesto' : 'Sin PIN: todavía no puede ponchar')+'</small>'+olv(e)+'<div class="acc">'
     + (e.activo ? '<button data-a="pin" data-k="'+e.id+'">'+(e.tiene_pin ? 'Cambiar PIN' : 'Poner PIN')+'</button>' : '')
     + '<button data-a="activo" data-k="'+e.id+'">'+(e.activo ? 'Desactivar' : 'Activar')+'</button></div></div>';
   $('lista').innerHTML = ['Isabela','Bayamón'].map(z => '<h3 style="color:var(--navy);margin:16px 2px 8px">'+z+'</h3>' + EMPS.filter(e => e.zona===z).sort((x,y) => (y.activo-x.activo) || x.nombre.localeCompare(y.nombre)).map(tarj).join('')).join('')

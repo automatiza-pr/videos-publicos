@@ -48,6 +48,12 @@
   .nombres button { width:100%; text-align:left; font-size:19px; font-weight:700; padding:16px 18px; border:1.5px solid var(--line); border-radius:14px; background:#fff; color:var(--navy); }
   .pf label { display:block; font-weight:700; color:var(--navy); margin:14px 2px 6px; }
   .pf .quien { font-size:22px; font-weight:800; color:var(--navy); text-align:center; margin:4px 0 2px; }
+  .cams { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .cams h4 { grid-column:1/-1; margin:6px 2px 0; font-size:14px; font-weight:600; color:var(--gray); }
+  .cams button { min-height:52px; font:700 18px/1.2 inherit; font-family:inherit; padding:10px 6px; border:1.5px solid var(--line); border-radius:12px; background:#fff; color:var(--navy); }
+  .cams button[aria-pressed=true] { background:var(--navy); border-color:var(--navy); color:#fff; }
+  .cams .otro { grid-column:1/-1; font-size:16px; }
+  #pTablilla { margin-top:8px; }
   .pf .ayuda { font-size:13px; color:var(--gray); margin:6px 2px 0; }
   .pf #pTablilla { text-transform:uppercase; font-size:22px; text-align:center; letter-spacing:2px; }
   .volver { background:none; border:0; color:var(--blue); font-size:16px; font-weight:600; padding:12px 0; width:100%; }
@@ -129,8 +135,9 @@
   </div>
   <div id="pForm" class="pf">
     <div class="quien" id="pQuien"></div>
-    <label for="pTablilla">Tablilla del truck de hoy</label>
-    <input id="pTablilla" placeholder="Ej. HP 17354" autocomplete="off" autocapitalize="characters">
+    <label id="pCamLbl">Escoge el camión de hoy</label>
+    <div class="cams" id="pCams" role="group" aria-labelledby="pCamLbl"></div>
+    <input id="pTablilla" class="hidden" aria-label="Tablilla del camión" placeholder="Escribe la tablilla" autocomplete="off" autocapitalize="characters">
     <div id="pLicBox" class="hidden">
       <label for="pLicencia">Tu número de licencia</label>
       <input id="pLicencia" inputmode="numeric" autocomplete="off">
@@ -244,7 +251,7 @@ const hoy = () => new Date().toLocaleDateString('en-CA');
 // ===== Entrar / salir =====
 // El empleado pone su PIN: el servidor dice quién es, de qué zona y si ya tiene turno abierto.
 // El PIN del empleado NO se guarda en la tableta; se pide otra vez para ponchar la salida.
-let EMP = null, EPIN = '';
+let EMP = null, EPIN = '', CAM = '';
 async function entrar(){
   const p = $('pin').value.trim();
   $('loginErr').textContent = ''; $('lMsg').classList.add('hidden');
@@ -290,7 +297,7 @@ async function cargar(mostrar){
     $('loginErr').textContent = 'No hay conexión. Intenta de nuevo.'; return false;
   }
 }
-// ===== Ponche: el PIN dice quién es; pone la tablilla (y la licencia solo la primera vez) =====
+// ===== Ponche: el PIN dice quién es; escoge el camión (y la licencia solo la primera vez) =====
 function leerTurno(){ try { return JSON.parse(LS.get('tw_turno') || 'null'); } catch(e){ return null; } }
 function turnoHoy(){ const t = leerTurno(); return (t && t.fecha === hoy() && D && t.zona === D.zona) ? t : null; }
 function guardarTurnoLocal(t){
@@ -318,14 +325,22 @@ function mostrarPonche(){
   $('pQuien').textContent = EMP.chofer; $('pSub').textContent = 'Zona ' + EMP.zona;
   $('pErr').textContent = ''; $('pTablilla').value = ''; $('pLicencia').value = '';
   $('pLicBox').classList.toggle('hidden', !!EMP.licencia_guardada);
-  window.scrollTo(0,0); setTimeout(() => $('pTablilla').focus(), 60);
+  CAM = ''; pintarCamiones(); window.scrollTo(0,0);
 }
+// Los camiones de su zona salen primero. "Otro" deja escribir la tablilla.
+function pintarCamiones(){
+  const L = EMP.camiones || [], b = (v, t, c) => '<button type="button" class="' + c + '" data-v="' + esc(v) + '" aria-pressed="' + (CAM === v) + '">' + esc(t) + '</button>';
+  const mios = L.filter(x => x.z === EMP.zona), otros = L.filter(x => x.z !== EMP.zona);
+  $('pCams').innerHTML = mios.map(x => b(x.t, x.t, '')).join('') + (otros.length ? '<h4>Camiones de ' + esc(otros[0].z) + '</h4>' + otros.map(x => b(x.t, x.t, '')).join('') : '') + b('*', 'Otro camión', 'otro');
+  $('pTablilla').classList.toggle('hidden', CAM !== '*');
+}
+$('pCams').addEventListener('click', e => { const x = e.target.closest('button'); if (!x) return; CAM = x.dataset.v; $('pErr').textContent = ''; pintarCamiones(); if (CAM === '*') $('pTablilla').focus(); });
 async function ponchar(){
   const err = $('pErr'); err.textContent = '';
-  const tab = $('pTablilla').value.trim().toUpperCase();
+  const tab = CAM === '*' ? $('pTablilla').value.trim().toUpperCase() : CAM;
   const lic = $('pLicencia').value.trim();
   const pideLic = !$('pLicBox').classList.contains('hidden');
-  if (!tab) { err.textContent = 'Escribe la tablilla del truck.'; return; }
+  if (!tab) { err.textContent = CAM === '*' ? 'Escribe la tablilla del camión.' : 'Escoge el camión de hoy.'; return; }
   if (pideLic && !lic) { err.textContent = 'Escribe tu número de licencia.'; return; }
   ov(true, 'Ponchando…');
   const gps = await leerGps(5000);
