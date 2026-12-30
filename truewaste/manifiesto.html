@@ -164,6 +164,11 @@
     <div class="grid2" id="svcOtros"></div>
   </div>
   <div class="card">
+    <h2>Galones recogidos de la trampa</h2>
+    <input type="number" step="0.1" min="0" inputmode="decimal" id="galones" placeholder="Ej. 50">
+    <p style="margin:8px 0 0;color:var(--gray);font-size:14px">Si no se sacó nada, escribe 0.</p>
+  </div>
+  <div class="card">
     <h2>Recomendaciones</h2>
     <div class="grid3" id="recs"></div>
   </div>
@@ -508,7 +513,7 @@ function buildPdf(numero){
   const [yy_,mm_,dd_] = (v('fecha')||'').split('-'); const fechaTxt = dd_ ? dd_+'/'+mm_+'/'+yy_ : '';
   field('Fecha de Servicio:', fechaTxt, L, fy, 150); field('Representante:', v('representante'), L+160, fy, lw2-160+40);
   field('Realizado por:', v('tecnico'), L, fy+16, lw2+40);
-  field('Hora:', v('hora'), L, fy+32, 150);
+  field('Hora:', v('hora'), L, fy+32, 150); field('Galones:', v('galones'), L+160, fy+32, lw2-160+40);
   field('Recibimos conforme este servicio:', v('recibe'), L, fy+52, lw2+40);
   F('normal',9.5); txt('Firma:', L, fy+80); line(L+32, fy+82, L+lw2+40, fy+82, 0.5);
   if (sigDrawn) { try { const fc=document.getElementById('firma'); const t=document.createElement('canvas'); t.width=560; t.height=Math.round(560*fc.height/fc.width); const tx_=t.getContext('2d'); tx_.fillStyle='#fff'; tx_.fillRect(0,0,t.width,t.height); tx_.drawImage(fc,0,0,t.width,t.height); const ar=t.height/t.width; const sw=Math.min(170, 34/ar); doc.addImage(t.toDataURL('image/jpeg',0.85), 'JPEG', L+40, fy+54, sw, sw*ar); } catch(e){} }
@@ -542,6 +547,7 @@ function ov(on, msg){ document.getElementById('overlay').classList.toggle('hidde
 async function guardar(){
   const err = document.getElementById('formErr'); err.textContent='';
   if (!v('tecnico')) { err.textContent = 'Falta el nombre del técnico (Realizado por).'; return; }
+  if (v('galones') === '' || !(Number(v('galones')) >= 0)) { err.textContent = 'Escribe los galones recogidos de la trampa (0 si no se sacó nada).'; return; }
   if (!S.pago) { err.textContent = 'Escoge la forma de pago.'; return; }
   try { ST.setItem('tw_tecnico', v('tecnico')); } catch(e){}
   ov(true, 'Reservando número de conduce…');
@@ -554,7 +560,7 @@ async function guardar(){
     ov(true, 'Creando el PDF…');
     const pdfB64 = buildPdf(numero);
     ov(true, 'Guardando en el sistema…');
-    const body = { k:T.token, pin:PIN, numero, pdf: pdfB64, fecha:v('fecha'), tecnico:v('tecnico'), total:v('total'), pago:S.pago + (v('payDet')?' '+v('payDet'):''),
+    const body = { k:T.token, pin:PIN, numero, pdf: pdfB64, fecha:v('fecha'), tecnico:v('tecnico'), total:v('total'), galones:Number(v('galones')), pago:S.pago + (v('payDet')?' '+v('payDet'):''),
       gps: SVC_GPS ? SVC_GPS.lat.toFixed(6) + ',' + SVC_GPS.lng.toFixed(6) : '',
       resumen: Object.keys(S.mensual).filter(k=>S.mensual[k]).concat(Object.keys(S.otros).filter(k=>S.otros[k])).join(', ') };
     const r2 = await fetch(BASE+'truewaste/api/save', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
