@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
-<title>Administración de trampas – True Waste</title>
+<title>Administración – True Waste</title>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <style>
   :root { --navy:#1b2a4a; --blue:#1a73e8; --green:#15803d; --red:#b91c1c; --gray:#5b6577; --line:#d7dde8; --bg:#f3f6fa; }
@@ -53,16 +53,16 @@
 <div id="login">
   <img id="logo" alt="True Waste">
   <h1>Administración</h1>
-  <p>Trampas de grasa</p>
+  <p>Trampas y empleados</p>
   <input id="pin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off">
   <button class="big" onclick="entrar()">Entrar</button>
   <div class="err" id="loginErr"></div>
   <a id="volverApp">← App de choferes</a>
 </div>
 <div id="app" class="hidden">
-  <header><b>Trampas</b><button onclick="cargar()">↻ Actualizar</button><button onclick="salir()">Salir</button></header>
+  <header><b>Administración</b><button onclick="cargar()">↻ Actualizar</button><button onclick="salir()">Salir</button></header>
   <main>
-    <div class="tabs"><button id="tabT" onclick="ver('T')">Trampas</button><button id="tabR" onclick="ver('R')">Registrar trampa</button></div>
+    <div class="tabs"><button id="tabT" onclick="ver('T')">Trampas</button><button id="tabR" onclick="ver('R')">Registrar trampa</button><button id="tabE" onclick="ver('E')">Empleados</button></div>
     <input id="q" type="search" oninput="pintar()">
     <div class="n" id="nota"></div>
     <div id="lista"></div>
@@ -88,9 +88,9 @@ const fd = s => { const p = String(s||'').split('-'); return p.length === 3 ? p[
 let PIN = ST.get('tw_admin_pin') || '', D = null, TAB = 'T', ABIERTA = '';
 $('logo').src = LOGO; $('volverApp').href = BASE + 'truewaste/app';
 
-async function api(body){
+async function api(body, ruta){
   $('overlay').classList.remove('hidden');
-  try { const r = await fetch(BASE + 'truewaste/api/admin', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(Object.assign({pin:PIN}, body))}); return await r.json(); }
+  try { const r = await fetch(BASE + (ruta || 'truewaste/api/admin'), {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(Object.assign({pin:PIN}, body))}); return await r.json(); }
   catch(e) { return {ok:false, red:true, error:'No hay conexión. Intenta de nuevo.'}; }
   finally { $('overlay').classList.add('hidden'); }
 }
@@ -106,9 +106,43 @@ async function cargar(){
   $('login').classList.add('hidden'); $('app').classList.remove('hidden'); ver(TAB); return true;
 }
 function salir(){ ['tw_admin_pin','tw_admin','tw_pin','tw_app'].forEach(ST.del); PIN = ''; D = null; $('app').classList.add('hidden'); $('login').classList.remove('hidden'); }
-function ver(t){ TAB = t; $('tabT').classList.toggle('on', t==='T'); $('tabR').classList.toggle('on', t==='R'); $('q').value = ''; $('q').placeholder = t==='T' ? '🔍 Buscar trampa: nombre, código o pueblo' : '🔍 Buscar cliente: nombre, código o pueblo'; pintar(); }
+function ver(t){ TAB = t; $('tabT').classList.toggle('on', t==='T'); $('tabR').classList.toggle('on', t==='R'); $('tabE').classList.toggle('on', t==='E'); $('q').classList.toggle('hidden', t==='E'); if (t==='E') { cargarEmpleados(); return; } $('q').value = ''; $('q').placeholder = t==='T' ? '🔍 Buscar trampa: nombre, código o pueblo' : '🔍 Buscar cliente: nombre, código o pueblo'; pintar(); }
 const casa = (o,q) => q.split(/\s+/).every(w => norm([o.cliente,o.codigo,o.pueblo,o.zona,o.ubicacion].join(' ')).includes(w));
 const sub = o => [o.codigo, o.pueblo, o.zona, o.ubicacion].filter(Boolean).map(esc).join(' · ');
+
+// ===== Empleados y su PIN para ponchar =====
+let EMPS = [];
+const apiEmp = body => api(body, 'truewaste/api/empleados');
+async function cargarEmpleados(){
+  $('nota').textContent = ''; $('lista').innerHTML = '';
+  const j = await apiEmp({accion:'lista'});
+  if (TAB !== 'E') return;
+  if (!j.ok) { $('nota').textContent = j.error || 'No se pudo cargar la lista.'; return; }
+  EMPS = j.empleados;
+  const act = EMPS.filter(e => e.activo), sin = act.filter(e => !e.tiene_pin).length;
+  $('nota').textContent = act.length + (act.length===1 ? ' empleado' : ' empleados') + (sin ? ' · ' + sin + ' sin PIN' : '');
+  const tarj = e => '<div class="cli"><b>'+esc(e.nombre)+'</b><small>'+esc(e.puesto)+'</small><small>'+(!e.activo ? 'Inactivo: no puede ponchar' : e.tiene_pin ? 'PIN puesto' : 'Sin PIN: todavía no puede ponchar')+'</small><div class="acc">'
+    + (e.activo ? '<button data-a="pin" data-k="'+e.id+'">'+(e.tiene_pin ? 'Cambiar PIN' : 'Poner PIN')+'</button>' : '')
+    + '<button data-a="activo" data-k="'+e.id+'">'+(e.activo ? 'Desactivar' : 'Activar')+'</button></div></div>';
+  $('lista').innerHTML = ['Isabela','Bayamón'].map(z => '<h3 style="color:var(--navy);margin:16px 2px 8px">'+z+'</h3>' + EMPS.filter(e => e.zona===z).sort((x,y) => (y.activo-x.activo) || x.nombre.localeCompare(y.nombre)).map(tarj).join('')).join('')
+    + '<button class="big" data-a="nuevo">Agregar empleado</button>';
+}
+const PIN2 = '<label for="ePin">PIN nuevo de 4 dígitos</label><input id="ePin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 números">';
+function hojaEmpleado(html, titulo, boton, datos){
+  $('sheetIn').innerHTML = '<h2>'+titulo+'</h2>'+html+'<div class="err" id="eErr"></div><button class="big" id="eBtn">'+boton+'</button><button class="sec" onclick="cerrar()">Cancelar</button>';
+  $('sheet').classList.remove('hidden');
+  $('eBtn').addEventListener('click', async () => {
+    $('eBtn').disabled = true; const j = await apiEmp(datos());
+    if (!j.ok) { $('eBtn').disabled = false; $('eErr').textContent = j.error || 'No se pudo guardar.'; return; }
+    cerrar(); cargarEmpleados();
+  });
+}
+function accionEmpleado(a, id){
+  const e = EMPS.find(x => x.id === id);
+  if (a==='pin') hojaEmpleado('<div class="n">Dáselo solo a esa persona. Si se le olvida, aquí le pones uno nuevo.</div>'+PIN2, 'PIN de '+esc(e.nombre), 'Guardar PIN', () => ({accion:'pin', id, pin_nuevo:$('ePin').value}));
+  if (a==='activo') hojaEmpleado('<div class="n">'+(e.activo ? 'No podrá ponchar hasta que lo actives otra vez. Sus ponches anteriores se quedan guardados.' : 'Podrá ponchar otra vez con el PIN que tenía.')+'</div>', (e.activo ? 'Desactivar a ' : 'Activar a ')+esc(e.nombre), e.activo ? 'Desactivar' : 'Activar', () => ({accion:'activo', id, activo:!e.activo}));
+  if (a==='nuevo') hojaEmpleado('<label for="eNom">Nombre y apellido</label><input id="eNom" maxlength="80" autocomplete="off"><label for="eZona">Zona</label><select id="eZona" style="width:100%;font-size:17px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:#fff"><option>Isabela</option><option>Bayamón</option></select><label for="ePue">Puesto</label><select id="ePue" style="width:100%;font-size:17px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;margin-bottom:6px"><option>Chofer</option><option>Ayudante de chofer</option></select>'+PIN2, 'Agregar empleado', 'Agregar', () => ({accion:'agregar', nombre:$('eNom').value, zona:$('eZona').value, puesto:$('ePue').value, pin_nuevo:$('ePin').value}));
+}
 
 function pintar(){
   const q = norm($('q').value).trim(), L = $('lista');
@@ -127,6 +161,7 @@ function pintar(){
 }
 $('lista').addEventListener('click', e => {
   const b = e.target.closest('button[data-a]'); if (!b) return; const k = b.dataset.k, a = b.dataset.a;
+  if (TAB==='E') { accionEmpleado(a, Number(k)); return; }
   if (a==='hist') { ABIERTA = ABIERTA===k ? '' : k; pintar(); }
   if (a==='llenar') { ST.set('tw_pin', D.pin_reporte); ST.set('tw_app','1'); ST.set('tw_admin','1'); location.href = BASE + 'truewaste/m?k=' + encodeURIComponent(k); }
   if (a==='qr') verQR(D.trampas.find(t => t.token===k));

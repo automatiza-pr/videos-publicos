@@ -46,7 +46,6 @@
   #ponche .cab p { color:var(--gray); margin:0 0 16px; }
   .nombres { display:flex; flex-direction:column; gap:10px; }
   .nombres button { width:100%; text-align:left; font-size:19px; font-weight:700; padding:16px 18px; border:1.5px solid var(--line); border-radius:14px; background:#fff; color:var(--navy); }
-  .nombres button.otro { font-size:16px; font-weight:600; color:var(--gray); border-style:dashed; }
   .pf label { display:block; font-weight:700; color:var(--navy); margin:14px 2px 6px; }
   .pf .quien { font-size:22px; font-weight:800; color:var(--navy); text-align:center; margin:4px 0 2px; }
   .pf .ayuda { font-size:13px; color:var(--gray); margin:6px 2px 0; }
@@ -113,7 +112,9 @@
   <img class="logo" alt="True Waste">
   <h1>App de Choferes</h1>
   <p>True Waste Oil Recycling</p>
-  <input id="pin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off">
+  <div id="lMsg" class="okmsg hidden"></div>
+  <label for="pin" style="display:block;font-weight:700;color:var(--navy);margin-bottom:8px">Pon tu PIN de 4 dígitos</label>
+  <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">
   <button class="big" onclick="entrar()">Entrar</button>
   <div class="err" id="loginErr"></div>
   <button class="volver" onclick="abrirAdmin()">Acceso administración</button>
@@ -124,18 +125,10 @@
   <div class="cab">
     <img class="logo" alt="True Waste">
     <h1>Empezar turno</h1>
-    <p id="pSub">Toca tu nombre</p>
+    <p id="pSub"></p>
   </div>
-  <div id="pMsg" class="okmsg hidden"></div>
-  <div id="pLista">
-    <div class="nombres" id="pNombres"></div>
-  </div>
-  <div id="pForm" class="pf hidden">
+  <div id="pForm" class="pf">
     <div class="quien" id="pQuien"></div>
-    <div id="pOtroBox" class="hidden">
-      <label for="pOtro">Tu nombre</label>
-      <input id="pOtro" placeholder="Nombre y apellido" autocomplete="name">
-    </div>
     <label for="pTablilla">Tablilla del truck de hoy</label>
     <input id="pTablilla" placeholder="Ej. HP 17354" autocomplete="off" autocapitalize="characters">
     <div id="pLicBox" class="hidden">
@@ -145,9 +138,8 @@
     </div>
     <button class="big" onclick="ponchar()">⏱️ Ponchar entrada</button>
     <div class="err" id="pErr"></div>
-    <button class="volver" onclick="mostrarPonche()">← No soy yo</button>
+    <button class="volver" onclick="volverPin()">← No soy yo</button>
   </div>
-  <button class="volver" id="pSalirBtn" onclick="salirSinConfirmar()">Salir de la app</button>
 </div>
 
 <!-- ===== APP ===== -->
@@ -250,20 +242,33 @@ let PIN = LS.get('tw_app_pin') || '', D = null, RUTA = LS.get('tw_app_ruta') || 
 const hoy = () => new Date().toLocaleDateString('en-CA');
 
 // ===== Entrar / salir =====
+// El empleado pone su PIN: el servidor dice quién es, de qué zona y si ya tiene turno abierto.
+// El PIN del empleado NO se guarda en la tableta; se pide otra vez para ponchar la salida.
+let EMP = null, EPIN = '';
 async function entrar(){
   const p = $('pin').value.trim();
-  $('loginErr').textContent = '';
-  if (!p) { $('loginErr').textContent = 'Escribe el PIN.'; return; }
-  PIN = p;
+  $('loginErr').textContent = ''; $('lMsg').classList.add('hidden');
+  if (!/^\d{4}$/.test(p)) { $('loginErr').textContent = 'Escribe tu PIN de 4 dígitos.'; return; }
+  ov(true, 'Buscando tu PIN…');
+  let j;
+  try { j = await apiPonche({accion:'entrar', pin:p}); } catch(e) { ov(false); $('loginErr').textContent = 'No hay conexión. Intenta de nuevo.'; return; }
+  ov(false); $('pin').value = '';
+  if (!j.ok) { $('loginErr').textContent = j.error || 'PIN incorrecto.'; return; }
+  EMP = j; EPIN = p; PIN = j.llave;
+  if (j.turno) guardarTurnoLocal(Object.assign({zona:j.zona}, j.turno)); else borrarTurnoLocal();
   const ok = await cargar(true);
-  if (!ok) { PIN = ''; return; }
-  LS.set('tw_app_pin', p);
+  if (!ok) { PIN = ''; EMP = null; EPIN = ''; return; }
+  LS.set('tw_app_pin', PIN);
+}
+function volverPin(msg){
+  salirSinConfirmar(); ver('Ruta');
+  $('loginErr').textContent = ''; $('lMsg').textContent = msg || ''; $('lMsg').classList.toggle('hidden', !msg);
 }
 function salir(){
   if (!confirmar()) return;
   ['tw_app_pin','tw_app_data','tw_app_ruta'].forEach(LS.del);
   LS.del('tw_pin'); LS.del('tw_app'); borrarTurnoLocal();
-  PIN = ''; D = null; TR = null; $('app').classList.add('hidden'); $('ponche').classList.add('hidden'); $('login').classList.remove('hidden'); $('pin').value = '';
+  PIN = ''; EMP = null; EPIN = ''; D = null; TR = null; $('app').classList.add('hidden'); $('ponche').classList.add('hidden'); $('login').classList.remove('hidden'); $('pin').value = '';
 }
 function confirmar(){ return window.__salirOk ? true : (window.__salirOk = true, $('sesionTxt').textContent = 'Toca "Salir" otra vez para confirmar.', setTimeout(()=>{ window.__salirOk=false; pintarSesion(); }, 4000), false); }
 
@@ -285,9 +290,7 @@ async function cargar(mostrar){
     $('loginErr').textContent = 'No hay conexión. Intenta de nuevo.'; return false;
   }
 }
-// ===== Ponche: el chofer toca su nombre, pone la tablilla (y la licencia solo la primera vez) =====
-const listaChoferes = () => (D && Array.isArray(D.choferes)) ? D.choferes : [];
-let P_NOMBRE = '', P_LIC = '';
+// ===== Ponche: el PIN dice quién es; pone la tablilla (y la licencia solo la primera vez) =====
 function leerTurno(){ try { return JSON.parse(LS.get('tw_turno') || 'null'); } catch(e){ return null; } }
 function turnoHoy(){ const t = leerTurno(); return (t && t.fecha === hoy() && D && t.zona === D.zona) ? t : null; }
 function guardarTurnoLocal(t){
@@ -298,7 +301,7 @@ function guardarTurnoLocal(t){
 function borrarTurnoLocal(){ ['tw_turno','tw_chofer','tw_tablilla','tw_licencia'].forEach(LS.del); }
 function horaCorta(iso){ const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('es-PR', {hour:'numeric', minute:'2-digit'}); }
 async function apiPonche(body){
-  const r = await fetch(BASE + 'truewaste/api/ponche', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(Object.assign({pin:PIN}, body))});
+  const r = await fetch(BASE + 'truewaste/api/ponche-pin', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
   return r.json();
 }
 function leerGps(ms){
@@ -309,69 +312,54 @@ function leerGps(ms){
     navigator.geolocation.getCurrentPosition(p => fin(p.coords.latitude.toFixed(6) + ',' + p.coords.longitude.toFixed(6)), () => fin(''), {enableHighAccuracy:true, timeout:ms, maximumAge:60000});
   });
 }
-function mostrarPonche(msg){
+function mostrarPonche(){
+  if (!EMP) { volverPin(); return; }
   $('login').classList.add('hidden'); $('app').classList.add('hidden'); $('ponche').classList.remove('hidden');
-  $('pForm').classList.add('hidden'); $('pLista').classList.remove('hidden'); $('pSalirBtn').classList.remove('hidden');
-  $('pSub').textContent = 'Zona ' + D.zona + ' · Toca tu nombre';
-  if (msg) { $('pMsg').textContent = msg; $('pMsg').classList.remove('hidden'); } else $('pMsg').classList.add('hidden');
-  $('pNombres').innerHTML = listaChoferes().map((x, i) => '<button onclick="elegir(' + i + ')">' + esc(x.n) + '</button>').join('')
-    + '<button class="otro" onclick="elegir(-1)">No estoy en la lista</button>';
-  window.scrollTo(0,0);
-}
-async function elegir(i){
-  const otro = i < 0;
-  P_NOMBRE = otro ? '' : listaChoferes()[i].n; P_LIC = '';
-  $('pErr').textContent = ''; $('pTablilla').value = ''; $('pLicencia').value = ''; $('pOtro').value = '';
-  $('pQuien').textContent = otro ? '' : P_NOMBRE;
-  $('pOtroBox').classList.toggle('hidden', !otro);
-  $('pLicBox').classList.add('hidden');
-  if (!otro) {
-    ov(true, 'Buscando tu turno…');
-    try {
-      const j = await apiPonche({accion:'estado', chofer:P_NOMBRE});
-      ov(false);
-      if (!j.ok) { $('pMsg').textContent = j.error || 'No se pudo buscar el turno.'; $('pMsg').classList.remove('hidden'); return; }
-      if (j.turno && j.turno.estado === 'abierto') { guardarTurnoLocal(Object.assign({zona: D.zona}, j.turno)); mostrarApp(); return; }
-      P_LIC = j.licencia || '';
-      $('pLicBox').classList.toggle('hidden', !!j.licencia_guardada);
-    } catch(e) { ov(false); $('pMsg').textContent = 'No hay señal. Para ponchar hace falta internet; intenta de nuevo.'; $('pMsg').classList.remove('hidden'); return; }
-  } else $('pLicBox').classList.remove('hidden');
-  $('pMsg').classList.add('hidden'); $('pLista').classList.add('hidden'); $('pSalirBtn').classList.add('hidden'); $('pForm').classList.remove('hidden');
-  setTimeout(() => $(otro ? 'pOtro' : 'pTablilla').focus(), 60);
+  $('pQuien').textContent = EMP.chofer; $('pSub').textContent = 'Zona ' + EMP.zona;
+  $('pErr').textContent = ''; $('pTablilla').value = ''; $('pLicencia').value = '';
+  $('pLicBox').classList.toggle('hidden', !!EMP.licencia_guardada);
+  window.scrollTo(0,0); setTimeout(() => $('pTablilla').focus(), 60);
 }
 async function ponchar(){
   const err = $('pErr'); err.textContent = '';
-  const nombre = P_NOMBRE || $('pOtro').value.trim();
   const tab = $('pTablilla').value.trim().toUpperCase();
   const lic = $('pLicencia').value.trim();
   const pideLic = !$('pLicBox').classList.contains('hidden');
-  if (!nombre) { err.textContent = 'Escribe tu nombre.'; return; }
   if (!tab) { err.textContent = 'Escribe la tablilla del truck.'; return; }
   if (pideLic && !lic) { err.textContent = 'Escribe tu número de licencia.'; return; }
   ov(true, 'Ponchando…');
   const gps = await leerGps(5000);
   try {
-    const j = await apiPonche({accion:'entrada', chofer:nombre, tablilla:tab, licencia: pideLic ? lic : '', gps});
+    const j = await apiPonche({accion:'entrada', pin:EPIN, tablilla:tab, licencia: pideLic ? lic : '', gps});
     ov(false);
     if (!j.ok || !j.turno) { err.textContent = j.error || 'No se pudo ponchar. Intenta de nuevo.'; return; }
-    guardarTurnoLocal(Object.assign({zona: D.zona}, j.turno));
+    guardarTurnoLocal(Object.assign({zona: D.zona}, j.turno)); EPIN = '';
     mostrarApp();
   } catch(e) { ov(false); err.textContent = 'No hay señal. Intenta de nuevo.'; }
 }
-async function poncharSalida(){
-  const t = turnoHoy(); const err = $('salErr'); err.textContent = '';
-  if (!t) { mostrarPonche(); return; }
-  if (!window.__salidaOk) { window.__salidaOk = true; err.textContent = 'Toca "Ponchar salida" otra vez para confirmar.'; setTimeout(() => { window.__salidaOk = false; err.textContent = ''; }, 4000); return; }
-  window.__salidaOk = false;
+function poncharSalida(){
+  const t = turnoHoy();
+  if (!t) { volverPin(); return; }
+  $('sheetIn').innerHTML = '<h2>Ponchar salida</h2><p style="color:var(--gray);margin:4px 0 14px">' + esc(t.chofer) + ', pon tu PIN para terminar el turno.</p>'
+    + '<input id="sPin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" aria-label="Tu PIN de 4 dígitos" style="text-align:center;font-size:30px;letter-spacing:10px">'
+    + '<button class="salida" style="margin-top:12px" onclick="confirmarSalida()">⏱️ Ponchar salida</button><div class="err" id="sErr"></div><button class="cerrar" onclick="cerrarSheet()">Cancelar</button>';
+  $('sheet').classList.remove('hidden');
+  $('sPin').addEventListener('keydown', e => { if (e.key === 'Enter') confirmarSalida(); });
+  setTimeout(() => $('sPin').focus(), 60);
+}
+async function confirmarSalida(){
+  const t = turnoHoy(), err = $('sErr'), p = $('sPin').value.trim(); err.textContent = '';
+  if (!t) { cerrarSheet(); volverPin(); return; }
+  if (!/^\d{4}$/.test(p)) { err.textContent = 'Escribe tu PIN de 4 dígitos.'; return; }
   ov(true, 'Ponchando salida…');
   const gps = await leerGps(5000);
   try {
-    const j = await apiPonche({accion:'salida', chofer:t.chofer, id:t.id, gps});
+    const j = await apiPonche({accion:'salida', pin:p, id:t.id, gps});
     ov(false);
-    if (!j.ok) { err.textContent = j.error || 'No se pudo ponchar la salida.'; return; }
-    borrarTurnoLocal();
-    const hs = j.turno && j.turno.salida ? horaCorta(j.turno.salida) : horaCorta(new Date().toISOString());
-    mostrarPonche('Salida ponchada a las ' + hs + '. ¡Buen trabajo, ' + t.chofer.split(' ')[0] + '!');
+    if (!j.ok) { err.textContent = j.error || 'No se pudo ponchar la salida.'; $('sPin').value = ''; return; }
+    cerrarSheet();
+    const n = t.chofer.split(' ')[0];
+    volverPin(j.cerrado ? 'Salida ponchada a las ' + horaCorta(j.turno.salida).replace(/\.$/, '') + '. ¡Buen trabajo, ' + n + '!' : 'Ese turno ya estaba cerrado, ' + n + '.');
   } catch(e) { ov(false); err.textContent = 'No hay señal. Intenta de nuevo.'; }
 }
 function salirSinConfirmar(){ window.__salirOk = true; salir(); window.__salirOk = false; }
